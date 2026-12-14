@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 """Daily A-Share Market Review & Multi-Strategy Screener
-(HPB v2.0 / V4_SA / ETF V6D2.3 / Eastmoney Breakout Pullback K=1).
-
-Fetches public forward-adjusted daily K-line data from Tencent Finance HTTPS API,
-CSI 800 constituents from CSI official server, and full-A turnover/change snapshot
-from Sina Finance for Eastmoney Breakout K=1 pre-filtering, then writes
-data/latest.json + rolling 30-day data/history.json for GitHub Pages.
+(HPB v2.0 / V4_SA / ETF V6D2.3 / Eastmoney Breakout Pullback K=1)
++ Full-A Stratified Breadth60_MA5 Risk Control.
 """
 
 import io
@@ -37,7 +33,6 @@ CORE_INDICES = [
     ("bj899050", "北证50"),
 ]
 
-# Core liquid non-bond/non-cash leader ETF pool (宽基 + 行业主题 + 跨境 + 商品)
 LEADER_ETFS = [
     ("510300", "沪深300ETF", "宽基"),
     ("510500", "中证500ETF", "宽基"),
@@ -89,7 +84,6 @@ def safe_round(val, ndigits=2):
 
 
 def fetch_csi800_20cm():
-    """Download CSI 800 constituents from CSI official server with local cache fallback."""
     url = "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/file/autofile/cons/000906cons.xls"
     raw_bytes = None
     try:
@@ -163,7 +157,7 @@ def fetch_kline_qq(sym_or_code: str, name: str, count: int = 360):
         except Exception as e:
             if attempt == 2:
                 return sym_or_code, name, None, str(e)
-            time.sleep(0.4 * (attempt + 1))
+            time.sleep(0.35 * (attempt + 1))
 
 
 def fetch_indices():
@@ -214,7 +208,6 @@ def fetch_indices():
 
 
 def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
-    """Evaluate both HPB v2.0 and V4_SA v1.3 on a single CSI 800 ∩ 20cm stock."""
     df = df[df["date"] <= target_date].reset_index(drop=True)
     n = len(df)
     if n < 65 or df["date"].iloc[-1] != target_date:
@@ -435,7 +428,6 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
 
 
 def eval_etf_v6d23(code6: str, name: str, category: str, df: pd.DataFrame, target_date: str):
-    """Evaluate V6D2.3_ETF_Leader on a single ETF."""
     df = df[df["date"] <= target_date].reset_index(drop=True)
     n = len(df)
     if n < 65 or df["date"].iloc[-1] != target_date:
@@ -523,11 +515,65 @@ def eval_etf_v6d23(code6: str, name: str, category: str, df: pd.DataFrame, targe
     }
 
 
-def fetch_em_breakout_prefilter():
-    """Stage 1 for Eastmoney Breakout Pullback K=1:
-    Scan Sina full-A snapshot sorted by turnoverratio DESC until turnover < 4.9%,
-    keeping non-ST SH/SZ A-shares with 5% < turnover < 8%, 2% < chg < 3%, C > O.
+def scan_full_a_breadth_sample(target_date: str):
+    """Stratified systematic full-A sample (~440 stocks across SH Main/STAR & SZ Main/ChiNext)
+    for fast, low-error Breadth60_MA5 approximation.
     """
+    sample_syms = []
+    try:
+        for page in [4, 10, 16, 22, 28, 34, 40, 46, 52]:
+            url = (
+                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+                f"Market_Center.getHQNodeData?page={page}&num=100&sort=symbol&asc=1&node=hs_a"
+            )
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"},
+            )
+            with urllib.request.urlopen(req, timeout=12) as r:
+                arr = json.loads(r.read().decode("utf-8"))
+            if not arr:
+                continue
+            for idx, x in enumerate(arr):
+                if idx % 2 != 0:
+                    continue
+                sym = str(x.get("symbol") or "")
+                code = str(x.get("code") or "").zfill(6)
+                name = str(x.get("name") or "").strip()
+                if sym.startswith("bj") or code.startswith(("8", "4", "92")):
+                    continue
+                if name.startswith(("ST", "*ST", "S")):
+                    continue
+                sample_syms.append((sym, name))
+    except Exception as e:
+        print(f"[WARN] Full-A breadth sample list failed: {e}", file=sys.stderr)
+        return []
+
+    records = []
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(fetch_kline_qq, sym, name, 90) for sym, name in sample_syms]
+        for fut in as_completed(futs):
+            _, _, df, err = fut.result()
+            if err or df is None:
+                continue
+            df = df[df["date"] <= target_date].reset_index(drop=True)
+            if len(df) < 65:
+                continue
+            c = df["close"].to_numpy(dtype=float)
+            ma60 = pd.Series(c).rolling(60).mean().to_numpy()
+            tail = {}
+            for j in range(max(59, len(df) - 30), len(df)):
+                if not np.isnan(ma60[j]):
+                    tail[df["date"].iloc[j]] = bool(c[j] > ma60[j])
+            if tail:
+                records.append({"gt60_tail": tail})
+
+    series = compute_breadth_series(records)
+    print(f"   Full-A Breadth60 sample: {len(records)}/{len(sample_syms)} stocks | latest={series[-1] if series else None}")
+    return series
+
+
+def fetch_em_breakout_prefilter():
     candidates = []
     pages_scanned = 0
     for page in range(1, 35):
@@ -585,7 +631,6 @@ def fetch_em_breakout_prefilter():
 
 
 def eval_em_breakout(cand: dict, df: pd.DataFrame, target_date: str):
-    """Stage 2 for Eastmoney Breakout Pullback K=1 (exact 11 EOD conditions)."""
     df = df[df["date"] <= target_date].reset_index(drop=True)
     n = len(df)
     if n < 65 or df["date"].iloc[-1] != target_date:
@@ -667,7 +712,6 @@ def eval_em_breakout(cand: dict, df: pd.DataFrame, target_date: str):
 
 
 def scan_em_breakout(target_date: str):
-    """Run full-A Eastmoney Breakout Pullback K=1 scan safely with graceful fallback."""
     try:
         pages, cands = fetch_em_breakout_prefilter()
     except Exception as e:
@@ -786,7 +830,6 @@ def main():
                 skipped_stocks.append({"code": code, "name": name, "reason": f"停牌/数据止于{last_dt}"})
             else:
                 stock_results.append(res)
-
     print(f"   Evaluated stocks: {len(stock_results)}/{len(pairs)} (skipped {len(skipped_stocks)})")
 
     print("4. Scanning Leader ETFs (V6D2.3)...")
@@ -806,9 +849,12 @@ def main():
     print("5. Scanning Full-A Eastmoney Breakout Pullback K=1...")
     em_breakout = scan_em_breakout(target_date)
 
-    # Breadth series
+    print("6. Computing Full-A Stratified Breadth60_MA5...")
+    full_a_breadth = scan_full_a_breadth_sample(target_date)
+
     stock_breadth = compute_breadth_series(stock_results)
     etf_breadth = compute_breadth_series(etf_results)
+    cur_full_a_b60 = full_a_breadth[-1]["ma5"] if full_a_breadth else None
     cur_stock_b60 = stock_breadth[-1]["ma5"] if stock_breadth else None
     cur_etf_b60 = etf_breadth[-1]["ma5"] if etf_breadth else None
 
@@ -865,14 +911,21 @@ def main():
             "skipped_stocks": skipped_stocks[:10],
             "etfs_evaluated": len(etf_results),
             "etfs_total": len(LEADER_ETFS),
+            "full_a_sample_size": full_a_breadth[-1]["total"] if full_a_breadth else 0,
         },
         "indices": indices,
         "breadth": {
+            "full_a_sample": {
+                "latest": full_a_breadth[-1] if full_a_breadth else None,
+                "regime": regime_label(cur_full_a_b60, 35.0, 25.0),
+                "series": full_a_breadth[-25:],
+                "note": "沪深全A跨板块等距抽样 C>MA60 占比5日均值（HPB v2.0 & V4_SA 主风控口径）",
+            },
             "pool_20cm": {
                 "latest": stock_breadth[-1] if stock_breadth else None,
                 "regime": regime_label(cur_stock_b60, 35.0, 25.0),
                 "series": stock_breadth[-25:],
-                "note": "中证800∩20cm池内C>MA60占比5日均值参考（实盘最终以全A活跃股Breadth60_MA5为准）",
+                "note": "中证800∩20cm池内 C>MA60 占比5日均值（对照参考）",
             },
             "etf_leaders": {
                 "latest": etf_breadth[-1] if etf_breadth else None,
@@ -883,7 +936,7 @@ def main():
         "strategies": {
             "hpb2": {
                 "name": "HPB v2.0 高赔率突破",
-                "pool": "中证800 ∩ 20cm",
+                "pool": "中证800 ∩ 20cm (官方成分自动更新)",
                 "slots": "K=3 等权 (33.3%/槽) | 排序: RS20降序 | 卖出: 收盘<MA20",
                 "funnel": {
                     "raw_brk": sum(1 for r in stock_results if r["hpb"]["raw_brk"]),
@@ -897,7 +950,7 @@ def main():
             },
             "v4_sa": {
                 "name": "V4_SA 均线多头突破",
-                "pool": "中证800 ∩ 20cm",
+                "pool": "中证800 ∩ 20cm (官方成分自动更新)",
                 "slots": "K=5 稳健 / K=2 激进 | 排序: S>A, ATR%升序 | 止损: A2(-6%/LLV20)",
                 "funnel": {
                     "raw": sum(1 for r in stock_results if r["v4"]["raw"]),
@@ -941,8 +994,8 @@ def main():
 
     elapsed = time.time() - t0
     print(
-        f"Done in {elapsed:.1f}s! Date={target_date} | HPB2={len(hpb_signals)} "
-        f"| V4_SA={len(v4_signals)} | ETF={len(etf_signals)} | EM_K1={len(em_breakout['signals'])}"
+        f"Done in {elapsed:.1f}s! Date={target_date} | FullA_B60={cur_full_a_b60}% "
+        f"| Pool20_B60={cur_stock_b60}% | HPB2={len(hpb_signals)} | V4_SA={len(v4_signals)} | ETF={len(etf_signals)} | EM_K1={len(em_breakout['signals'])}"
     )
 
 

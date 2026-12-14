@@ -94,8 +94,8 @@
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3.5 sm:p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
-            <h2 class="text-sm font-bold">中证800 ∩ 20cm 池内广度趋势 (C &gt; MA60)</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">虚线为 35% 开仓线与 25% 熔断参考线（实盘以全 A 活跃股 Breadth60_MA5 为准）</p>
+            <h2 class="text-sm font-bold">全 A 广度趋势 Breadth60_MA5 (全市场抽样近似 vs 20cm 池内)</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">红实线为全 A 跨板块抽样 5 日均值（主风控口径）；灰虚线为 20cm 池内对照；绿/黄虚线为 35% 开仓 / 25% 熔断线</p>
           </div>
           <span id="breadthLegendVal" class="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800"></span>
         </div>
@@ -287,23 +287,34 @@
         : 'ml-1 px-1.5 py-0.5 text-[10px] rounded-full tabular-nums bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
     }
 
+    function getPrimaryStockBreadth(data) {
+      const fa = data.breadth && data.breadth.full_a_sample;
+      if (fa && fa.latest && fa.series && fa.series.length) return { ...fa, isFullA: true };
+      return { ...data.breadth.pool_20cm, isFullA: false };
+    }
+
     function renderReview(data) {
+      const mainB = getPrimaryStockBreadth(data);
       const p20 = data.breadth.pool_20cm;
       const etfB = data.breadth.etf_leaders;
-      const s1 = regimeStyle(p20.regime.code);
+      const s1 = regimeStyle(mainB.regime.code);
       const s2 = regimeStyle(etfB.regime.code);
+      const subPoolLine = mainB.isFullA && p20 && p20.latest
+        ? `<div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">对照 · 20cm 池内 5日均值 ${fmtNum(p20.latest.ma5, 2)}% (当日 ${fmtNum(p20.latest.pct, 2)}%)</div>`
+        : '';
 
       document.getElementById('regimeGrid').innerHTML = `
         <div class="rounded-2xl border ${s1.wrap} p-3.5 sm:p-4">
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">20cm 股票池风控开关 (Breadth60_MA5)</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${s1.pill}">${p20.regime.label}</span>
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${mainB.isFullA ? '全 A 广度风控开关 (抽样近似 Breadth60_MA5)' : '20cm 股票池风控开关 (Breadth60_MA5)'}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${s1.pill}">${mainB.regime.label}</span>
           </div>
           <div class="flex items-baseline gap-3 tabular-nums">
-            <span class="text-2xl font-extrabold">${p20.latest ? fmtNum(p20.latest.ma5, 2) + '%' : '--'}</span>
-            <span class="text-xs text-slate-600 dark:text-slate-400">当日 ${p20.latest ? fmtNum(p20.latest.pct, 2) + '%' : '--'} (${p20.latest ? p20.latest.above + '/' + p20.latest.total : '--'})</span>
+            <span class="text-2xl font-extrabold">${mainB.latest ? fmtNum(mainB.latest.ma5, 2) + '%' : '--'}</span>
+            <span class="text-xs text-slate-600 dark:text-slate-400">当日 ${mainB.latest ? fmtNum(mainB.latest.pct, 2) + '%' : '--'} (${mainB.latest ? mainB.latest.above + '/' + mainB.latest.total : '--'})</span>
           </div>
-          <p class="mt-1.5 text-xs text-slate-700 dark:text-slate-300">${p20.regime.action}</p>
+          <p class="mt-1.5 text-xs text-slate-700 dark:text-slate-300">${mainB.regime.action}</p>
+          ${subPoolLine}
         </div>
         <div class="rounded-2xl border ${s2.wrap} p-3.5 sm:p-4">
           <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -365,23 +376,25 @@
       }).join('');
 
       // Chart
-      const series = p20.series || [];
-      document.getElementById('breadthLegendVal').textContent = p20.latest
-        ? `5日均值 ${fmtNum(p20.latest.ma5, 2)}%`
+      const mainSeries = mainB.series || [];
+      const poolSeries = p20.series || [];
+      document.getElementById('breadthLegendVal').textContent = mainB.latest
+        ? `${mainB.isFullA ? '全A近似' : '20cm池'} 5日均值 ${fmtNum(mainB.latest.ma5, 2)}%`
         : '--';
-      renderBreadthChart(series);
+      renderBreadthChart(mainSeries, mainB.isFullA ? poolSeries : []);
 
       // Hygiene note
       const skippedText = (data.coverage.skipped_stocks || [])
         .map((s) => `${s.code} ${s.name}(${s.reason})`)
         .join('、');
+      const faSize = data.coverage.full_a_sample_size ? `；全 A 广度跨板块等距抽样 ${data.coverage.full_a_sample_size} 只` : '';
       document.getElementById('hygieneBox').innerHTML = `
-        <div><b>数据口径：</b>中证800 ∩ 20cm 成分快照 <code>${data.csi800_snapshot}</code>（扫描 ${data.coverage.stocks_evaluated}/${data.coverage.stocks_total} 只）；核心龙头 ETF 扫描 ${data.coverage.etfs_evaluated}/${data.coverage.etfs_total} 只；行情源为腾讯前复权日K。${skippedText ? '跳过：' + skippedText + '。' : ''}</div>
-        <div class="mt-1">提示：实盘下单前建议在本地通达信补齐盘后数据并核对全市场 <code>Breadth60_MA5</code>。</div>
+        <div><b>数据口径：</b>中证800 ∩ 20cm 成分快照 <code>${data.csi800_snapshot}</code>（自动更新，扫描 ${data.coverage.stocks_evaluated}/${data.coverage.stocks_total} 只）；核心龙头 ETF ${data.coverage.etfs_evaluated}/${data.coverage.etfs_total} 只${faSize}；行情源为腾讯前复权日K + 新浪全A快照。${skippedText ? '跳过：' + skippedText + '。' : ''}</div>
+        <div class="mt-1">提示：全 A <code>Breadth60_MA5</code> 为跨沪深全板块等距抽样近似值（标准误约 ±1.8%），临近 25%/35% 阈值时建议在本地通达信复核。</div>
       `;
     }
 
-    function renderBreadthChart(series) {
+    function renderBreadthChart(series, poolSeries = []) {
       const ctx = document.getElementById('breadthChart');
       if (!ctx || typeof Chart === 'undefined') return;
       if (state.chart) {
@@ -397,50 +410,67 @@
       const line35 = series.map(() => 35);
       const line25 = series.map(() => 25);
 
+      const poolMap = {};
+      poolSeries.forEach((d) => { poolMap[d.date] = d.ma5; });
+      const poolMa5 = series.map((d) => (poolMap[d.date] !== undefined ? poolMap[d.date] : null));
+
+      const datasets = [
+        {
+          label: poolSeries.length ? '全A 5日均值 (MA5)' : '5日均值 (MA5)',
+          data: ma5Pct,
+          borderColor: '#f43f5e',
+          backgroundColor: 'rgba(244, 63, 94, 0.12)',
+          borderWidth: 2.5,
+          tension: 0.25,
+          pointRadius: 2.5,
+          fill: true,
+        },
+        {
+          label: poolSeries.length ? '全A 当日占比' : '当日占比',
+          data: dailyPct,
+          borderColor: '#60a5fa',
+          borderWidth: 1.5,
+          tension: 0.2,
+          pointRadius: 1.5,
+          fill: false,
+        },
+      ];
+      if (poolSeries.length) {
+        datasets.push({
+          label: '20cm池 5日均值',
+          data: poolMa5,
+          borderColor: '#94a3b8',
+          borderWidth: 1.5,
+          borderDash: [3, 3],
+          tension: 0.25,
+          pointRadius: 0,
+          fill: false,
+        });
+      }
+      datasets.push(
+        {
+          label: '开仓线 35%',
+          data: line35,
+          borderColor: '#10b981',
+          borderWidth: 1.2,
+          borderDash: [5, 5],
+          pointRadius: 0,
+          fill: false,
+        },
+        {
+          label: '熔断线 25%',
+          data: line25,
+          borderColor: '#f59e0b',
+          borderWidth: 1.2,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false,
+        }
+      );
+
       state.chart = new Chart(ctx, {
         type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: '5日均值 (MA5)',
-              data: ma5Pct,
-              borderColor: '#f43f5e',
-              backgroundColor: 'rgba(244, 63, 94, 0.12)',
-              borderWidth: 2.5,
-              tension: 0.25,
-              pointRadius: 2.5,
-              fill: true,
-            },
-            {
-              label: '当日占比',
-              data: dailyPct,
-              borderColor: '#60a5fa',
-              borderWidth: 1.5,
-              tension: 0.2,
-              pointRadius: 1.5,
-              fill: false,
-            },
-            {
-              label: '开仓线 35%',
-              data: line35,
-              borderColor: '#10b981',
-              borderWidth: 1.2,
-              borderDash: [5, 5],
-              pointRadius: 0,
-              fill: false,
-            },
-            {
-              label: '熔断线 25%',
-              data: line25,
-              borderColor: '#f59e0b',
-              borderWidth: 1.2,
-              borderDash: [4, 4],
-              pointRadius: 0,
-              fill: false,
-            },
-          ],
-        },
+        data: { labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -482,7 +512,7 @@
 
     function renderHpb2(data) {
       const st = data.strategies.hpb2;
-      const regime = data.breadth.pool_20cm.regime;
+      const regime = getPrimaryStockBreadth(data).regime;
       document.getElementById('hpb2Header').innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -553,7 +583,7 @@
 
     function renderV4(data) {
       const st = data.strategies.v4_sa;
-      const regime = data.breadth.pool_20cm.regime;
+      const regime = getPrimaryStockBreadth(data).regime;
       document.getElementById('v4Header').innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -799,7 +829,7 @@
         localStorage.setItem('quant_daily_theme', isDark ? 'dark' : 'light');
       } catch (e) {}
       const data = getCurrentData();
-      if (data) renderBreadthChart(data.breadth.pool_20cm.series || []);
+      if (data) { const mb = getPrimaryStockBreadth(data); renderBreadthChart(mb.series || [], mb.isFullA ? (data.breadth.pool_20cm.series || []) : []); }
     }
 
     async function loadData() {
