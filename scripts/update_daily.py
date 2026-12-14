@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Daily A-Share Market Review & Multi-Strategy Screener (HPB v2.0 / V4_SA / ETF V6D2.3).
+"""Daily A-Share Market Review & Multi-Strategy Screener
+(HPB v2.0 / V4_SA / ETF V6D2.3 / Eastmoney Breakout Pullback K=1).
 
-Fetches public forward-adjusted daily K-line data from Tencent Finance HTTPS API
-and CSI 800 constituents from CSI official server, evaluates all strategy rules,
-and writes data/latest.json + rolling 30-day data/history.json for GitHub Pages.
+Fetches public forward-adjusted daily K-line data from Tencent Finance HTTPS API,
+CSI 800 constituents from CSI official server, and full-A turnover/change snapshot
+from Sina Finance for Eastmoney Breakout K=1 pre-filtering, then writes
+data/latest.json + rolling 30-day data/history.json for GitHub Pages.
 """
 
 import io
 import json
-import os
 import sys
 import time
 import urllib.request
@@ -389,7 +390,6 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
                 s_sig[i] = True
                 in_pos = False
 
-    # Pool breadth tail (last 30 trading days)
     gt60_tail = {}
     for j in range(max(0, n - 30), n):
         if not np.isnan(ma60[j]):
@@ -523,6 +523,203 @@ def eval_etf_v6d23(code6: str, name: str, category: str, df: pd.DataFrame, targe
     }
 
 
+def fetch_em_breakout_prefilter():
+    """Stage 1 for Eastmoney Breakout Pullback K=1:
+    Scan Sina full-A snapshot sorted by turnoverratio DESC until turnover < 4.9%,
+    keeping non-ST SH/SZ A-shares with 5% < turnover < 8%, 2% < chg < 3%, C > O.
+    """
+    candidates = []
+    pages_scanned = 0
+    for page in range(1, 35):
+        url = (
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            f"Market_Center.getHQNodeData?page={page}&num=100&sort=turnoverratio&asc=0&node=hs_a"
+        )
+        arr = None
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"},
+                )
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    arr = json.loads(r.read().decode("utf-8"))
+                break
+            except Exception:
+                if attempt == 2:
+                    raise
+                time.sleep(0.5 * (attempt + 1))
+
+        pages_scanned += 1
+        if not arr:
+            break
+
+        min_tr = min(float(x.get("turnoverratio") or 0) for x in arr)
+        for x in arr:
+            sym = str(x.get("symbol") or "")
+            code = str(x.get("code") or "").zfill(6)
+            name = str(x.get("name") or "").strip()
+            if sym.startswith("bj") or code.startswith(("8", "4", "92")):
+                continue
+            if name.startswith(("ST", "*ST", "S")):
+                continue
+            try:
+                tr = float(x.get("turnoverratio") or 0)
+                chg = float(x.get("changepercent") or 0)
+                c = float(x.get("trade") or 0)
+                o = float(x.get("open") or 0)
+                amt = float(x.get("amount") or 0)
+            except Exception:
+                continue
+            if 5.0 < tr < 8.0 and 1.95 < chg < 3.05 and c > o:
+                candidates.append({
+                    "code": code,
+                    "name": name,
+                    "turnover": tr,
+                    "sina_chg": chg,
+                    "amt_yi": amt / 1e8 if amt > 0 else None,
+                })
+        if min_tr <= 4.95:
+            break
+    return pages_scanned, candidates
+
+
+def eval_em_breakout(cand: dict, df: pd.DataFrame, target_date: str):
+    """Stage 2 for Eastmoney Breakout Pullback K=1 (exact 11 EOD conditions)."""
+    df = df[df["date"] <= target_date].reset_index(drop=True)
+    n = len(df)
+    if n < 65 or df["date"].iloc[-1] != target_date:
+        return None
+
+    o = df["open"].to_numpy(dtype=float)
+    c = df["close"].to_numpy(dtype=float)
+    h = df["high"].to_numpy(dtype=float)
+    l = df["low"].to_numpy(dtype=float)
+    v = df["vol"].to_numpy(dtype=float)
+    amt = df["amt_rmb"].to_numpy(dtype=float)
+
+    s_c = pd.Series(c)
+    s_h = pd.Series(h)
+    s_l = pd.Series(l)
+    s_v = pd.Series(v)
+
+    ma20 = s_c.rolling(20).mean().to_numpy()
+    ma60 = s_c.rolling(60).mean().to_numpy()
+    vma5 = s_v.rolling(5).mean().to_numpy()
+    vma10 = s_v.rolling(10).mean().to_numpy()
+    hhv10 = s_h.rolling(10).max().to_numpy()
+    llv10 = s_l.rolling(10).min().to_numpy()
+
+    ref_c1 = s_c.shift(1).to_numpy()
+    tr1 = np.maximum(np.maximum(h - l, np.abs(h - ref_c1)), np.abs(l - ref_c1))
+    atr14 = pd.Series(tr1).rolling(14).mean().to_numpy()
+
+    i = n - 1
+    chg_pct = (c[i] / c[i - 1] - 1.0) * 100.0 if c[i - 1] > 0 else np.nan
+    turnover = cand["turnover"]
+    amp10 = (hhv10[i] - llv10[i]) / c[i - 10] * 100.0 if c[i - 10] > 0 else np.nan
+    brk_pct = (c[i] / h[i - 2] - 1.0) * 100.0 if h[i - 2] > 0 else np.nan
+    atr14_pct = (atr14[i] / c[i] * 100.0) if (not np.isnan(atr14[i]) and c[i] > 0) else np.nan
+
+    ma_ok = bool((not np.isnan(ma20[i])) and (not np.isnan(ma60[i])) and (not np.isnan(ma60[i - 1])) and (ma20[i] > ma60[i]) and (ma60[i] > ma60[i - 1]))
+    inside_ok = bool((h[i - 1] < h[i - 2]) and (l[i - 1] > l[i - 2]))
+    amp_ok = bool((not np.isnan(amp10)) and (10.0 < amp10 < 15.0))
+    vol_ok = bool((not np.isnan(vma5[i])) and (not np.isnan(vma10[i])) and (vma5[i] < vma10[i]) and (v[i] > vma5[i]))
+    pv_ok = bool((c[i] > o[i]) and (2.0 < chg_pct < 3.0) and (5.0 < turnover < 8.0))
+    brk_ok = bool((c[i] > h[i - 2]) and (not np.isnan(brk_pct)) and (brk_pct >= 0.5))
+
+    xg = bool(ma_ok and inside_ok and amp_ok and vol_ok and pv_ok and brk_ok)
+
+    missing = []
+    if not ma_ok:
+        missing.append("均线多头(MA20>MA60向上)")
+    if not inside_ok:
+        missing.append("前日内包(H1<H2且L1>L2)")
+    if not amp_ok:
+        missing.append(f"10日振幅{amp10:.1f}%不在(10,15)")
+    if not vol_ok:
+        missing.append("量能(V5<V10且V>V5)")
+    if not pv_ok:
+        missing.append(f"量价(涨{chg_pct:.2f}%/换手{turnover:.2f}%)")
+    if not brk_ok:
+        missing.append(f"真突破(C/H2-1={brk_pct:.2f}%<0.5%)")
+
+    amt_yi = safe_round(amt[i] / 1e8, 2) if not np.isnan(amt[i]) else safe_round(cand.get("amt_yi"), 2)
+    return {
+        "code": cand["code"],
+        "name": cand["name"],
+        "close": safe_round(c[i], 2),
+        "chg1": safe_round(chg_pct, 2),
+        "turnover": safe_round(turnover, 2),
+        "atr14_pct": safe_round(atr14_pct, 2),
+        "amp10": safe_round(amp10, 2),
+        "brk_pct": safe_round(brk_pct, 2),
+        "amt_yi": amt_yi,
+        "ma_ok": ma_ok,
+        "inside_ok": inside_ok,
+        "amp_ok": amp_ok,
+        "vol_ok": vol_ok,
+        "brk_ok": brk_ok,
+        "xg": xg,
+        "passed_cnt": int(ma_ok) + int(inside_ok) + int(amp_ok) + int(vol_ok) + int(pv_ok) + int(brk_ok),
+        "reason": " / ".join(missing) if not xg else "",
+    }
+
+
+def scan_em_breakout(target_date: str):
+    """Run full-A Eastmoney Breakout Pullback K=1 scan safely with graceful fallback."""
+    try:
+        pages, cands = fetch_em_breakout_prefilter()
+    except Exception as e:
+        print(f"[WARN] Eastmoney Breakout prefilter failed: {e}", file=sys.stderr)
+        return {
+            "name": "东财突破回踩 (进攻均衡版 K=1)",
+            "pool": "沪深全A (剔除ST/北交所)",
+            "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
+            "status": f"初筛接口暂不可用: {e}",
+            "funnel": {"prefilter": 0, "ma_inside": 0, "qualified": 0},
+            "signals": [],
+            "filtered": [],
+        }
+
+    evaluated = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {ex.submit(fetch_kline_qq, c["code"], c["name"], 120): c for c in cands}
+        for fut in as_completed(futs):
+            cand = futs[fut]
+            _, _, df, err = fut.result()
+            if err or df is None:
+                continue
+            res = eval_em_breakout(cand, df, target_date)
+            if res is not None:
+                evaluated.append(res)
+
+    signals = sorted(
+        [r for r in evaluated if r["xg"]],
+        key=lambda x: (-(x["turnover"] or 0), (x["atr14_pct"] if x["atr14_pct"] is not None else 999)),
+    )
+    filtered = sorted(
+        [r for r in evaluated if not r["xg"]],
+        key=lambda x: (-x["passed_cnt"], -(x["turnover"] or 0)),
+    )
+    ma_inside = sum(1 for r in evaluated if r["ma_ok"] and r["inside_ok"])
+    print(f"   Eastmoney Breakout K=1: pages={pages} | prefilter={len(cands)} | evaluated={len(evaluated)} | qualified={len(signals)}")
+
+    return {
+        "name": "东财突破回踩 (进攻均衡版 K=1)",
+        "pool": "沪深全A (剔除ST/北交所)",
+        "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
+        "status": "ok",
+        "funnel": {
+            "prefilter": len(evaluated),
+            "ma_inside": ma_inside,
+            "qualified": len(signals),
+        },
+        "signals": signals,
+        "filtered": filtered[:15],
+    }
+
+
 def compute_breadth_series(records, key="gt60_tail"):
     counts = {}
     for r in records:
@@ -594,22 +791,20 @@ def main():
 
     print("4. Scanning Leader ETFs (V6D2.3)...")
     etf_results = []
-    skipped_etfs = []
     with ThreadPoolExecutor(max_workers=6) as ex:
         futs = [ex.submit(fetch_kline_qq, code, name, 260) for code, name, _ in LEADER_ETFS]
         cat_map = {code: cat for code, _, cat in LEADER_ETFS}
         for fut in as_completed(futs):
             code, name, df, err = fut.result()
             if err or df is None:
-                skipped_etfs.append({"code": code, "name": name, "reason": err or "empty"})
                 continue
             res = eval_etf_v6d23(code, name, cat_map[code], df, target_date)
-            if res is None:
-                skipped_etfs.append({"code": code, "name": name, "reason": "数据不足或停牌"})
-            else:
+            if res is not None:
                 etf_results.append(res)
-
     print(f"   Evaluated ETFs: {len(etf_results)}/{len(LEADER_ETFS)}")
+
+    print("5. Scanning Full-A Eastmoney Breakout Pullback K=1...")
+    em_breakout = scan_em_breakout(target_date)
 
     # Breadth series
     stock_breadth = compute_breadth_series(stock_results)
@@ -617,7 +812,6 @@ def main():
     cur_stock_b60 = stock_breadth[-1]["ma5"] if stock_breadth else None
     cur_etf_b60 = etf_breadth[-1]["ma5"] if etf_breadth else None
 
-    # HPB v2.0 collections
     hpb_signals = sorted(
         [r for r in stock_results if r["hpb"]["xg"]],
         key=lambda x: (x["rs20"] if x["rs20"] is not None else -999),
@@ -633,7 +827,6 @@ def main():
         key=lambda x: (x["chg1"] if x["chg1"] is not None else 0),
     )
 
-    # V4_SA collections
     v4_signals = sorted(
         [r for r in stock_results if r["v4"]["xg"]],
         key=lambda x: (0 if x["v4"]["tier"] == "S" else 1, x["v4"]["atr_p"] if x["v4"]["atr_p"] is not None else 999),
@@ -643,7 +836,6 @@ def main():
         key=lambda x: (-x["v4"]["sc11"], x["v4"]["atr_p"] if x["v4"]["atr_p"] is not None else 999),
     )
 
-    # ETF V6D2.3 collections
     etf_signals = sorted(
         [r for r in etf_results if r["xg"]],
         key=lambda x: (x["rs20"] if x["rs20"] is not None else -999),
@@ -728,13 +920,13 @@ def main():
                 "filtered": [strip_tail(r) for r in etf_filtered],
                 "top_rs": [strip_tail(r) for r in etf_top_rs],
             },
+            "em_breakout": em_breakout,
         },
     }
 
     latest_path = DATA_DIR / "latest.json"
     latest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Update rolling 30-day history.json
     history_path = DATA_DIR / "history.json"
     history = []
     if history_path.exists():
@@ -748,7 +940,10 @@ def main():
     history_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
 
     elapsed = time.time() - t0
-    print(f"Done in {elapsed:.1f}s! Trade date={target_date} | HPB2={len(hpb_signals)} | V4_SA={len(v4_signals)} | ETF={len(etf_signals)}")
+    print(
+        f"Done in {elapsed:.1f}s! Date={target_date} | HPB2={len(hpb_signals)} "
+        f"| V4_SA={len(v4_signals)} | ETF={len(etf_signals)} | EM_K1={len(em_breakout['signals'])}"
+    )
 
 
 if __name__ == "__main__":

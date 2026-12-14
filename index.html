@@ -55,6 +55,7 @@
         <button type="button" data-tab="hpb2" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">HPB v2.0 <span id="badgeHpb2" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full tabular-nums">0</span></button>
         <button type="button" data-tab="v4_sa" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">V4_SA <span id="badgeV4" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full tabular-nums">0</span></button>
         <button type="button" data-tab="etf" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">ETF V6D2.3 <span id="badgeEtf" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full tabular-nums">0</span></button>
+        <button type="button" data-tab="em" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">东财突破 <span id="badgeEm" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full tabular-nums">0</span></button>
       </nav>
     </div>
   </header>
@@ -78,7 +79,7 @@
       <div id="regimeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
 
       <!-- Quick Strategy Summary Strip -->
-      <div id="strategySummaryGrid" class="grid grid-cols-3 gap-2.5 sm:gap-3"></div>
+      <div id="strategySummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"></div>
 
       <!-- 7 Core Indices -->
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3.5 sm:p-4 shadow-sm">
@@ -127,6 +128,13 @@
       <div id="etfSubTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       <div id="etfList" class="space-y-2.5"></div>
     </section>
+
+    <!-- VIEW 5: 东财突破 K=1 -->
+    <section id="view-em" class="hidden space-y-3.5">
+      <div id="emHeader" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3.5 sm:p-4 shadow-sm"></div>
+      <div id="emSubTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <div id="emList" class="space-y-2.5"></div>
+    </section>
   </main>
 
   <!-- Toast -->
@@ -147,6 +155,7 @@
         hpb2: 'signals',
         v4_sa: 'signals',
         etf: 'signals',
+        em: 'signals',
       },
       chart: null,
       toastTimer: null,
@@ -251,9 +260,11 @@
         const hpbN = data.strategies.hpb2.signals.length;
         const v4N = data.strategies.v4_sa.signals.length;
         const etfN = data.strategies.etf_v6d23.signals.length;
+        const emN = (data.strategies.em_breakout && data.strategies.em_breakout.signals) ? data.strategies.em_breakout.signals.length : 0;
         setBadge('badgeHpb2', hpbN);
         setBadge('badgeV4', v4N);
         setBadge('badgeEtf', etfN);
+        setBadge('badgeEm', emN);
       }
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         const active = btn.dataset.tab === state.activeTab;
@@ -261,7 +272,7 @@
           ? 'tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
           : 'tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800';
       });
-      ['review', 'hpb2', 'v4_sa', 'etf'].forEach((id) => {
+      ['review', 'hpb2', 'v4_sa', 'etf', 'em'].forEach((id) => {
         document.getElementById(`view-${id}`).classList.toggle('hidden', state.activeTab !== id);
       });
       document.getElementById('searchBarWrap').classList.toggle('hidden', state.activeTab === 'review');
@@ -310,10 +321,12 @@
       const hpb = data.strategies.hpb2;
       const v4 = data.strategies.v4_sa;
       const etf = data.strategies.etf_v6d23;
+      const em = data.strategies.em_breakout || { signals: [], funnel: { prefilter: 0, ma_inside: 0, qualified: 0 } };
       document.getElementById('strategySummaryGrid').innerHTML = [
         { tab: 'hpb2', title: 'HPB v2.0', count: hpb.signals.length, sub: `波段首突 ${hpb.funnel.wave_first} · 破20卖 ${hpb.funnel.ma20_exits}` },
         { tab: 'v4_sa', title: 'V4_SA', count: v4.signals.length, sub: `原始突破 ${v4.funnel.raw} · 去重 ${v4.funnel.wave}` },
         { tab: 'etf', title: 'ETF V6D2.3', count: etf.signals.length, sub: `波段首突 ${etf.funnel.wave_first} · 池 ${data.coverage.etfs_evaluated}只` },
+        { tab: 'em', title: '东财突破 K=1', count: em.signals.length, sub: `全A初筛 ${em.funnel.prefilter} · 均线内包 ${em.funnel.ma_inside}` },
       ].map((c) => `
         <button type="button" data-jump-tab="${c.tab}" class="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3 hover:border-rose-400/60 transition shadow-sm">
           <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${c.title}</div>
@@ -671,16 +684,94 @@
       `).join('');
     }
 
+
+    function renderEm(data) {
+      const st = data.strategies.em_breakout;
+      const headerEl = document.getElementById('emHeader');
+      const listEl = document.getElementById('emList');
+      if (!st) {
+        headerEl.innerHTML = '<div class="text-xs text-slate-400">该历史日期暂无东财突破回踩数据。</div>';
+        document.getElementById('emSubTabs').innerHTML = '';
+        listEl.innerHTML = '';
+        return;
+      }
+      const statusBadge = st.status === 'ok'
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">纯个股无大盘开关</span>'
+        : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">${st.status}</span>`;
+
+      headerEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">${st.name}</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${st.slots}</p>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center tabular-nums">
+          <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 py-2"><div class="text-[10px] text-slate-500">全A初筛(涨2-3%/换5-8%)</div><div class="text-sm font-bold">${st.funnel.prefilter}</div></div>
+          <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 py-2"><div class="text-[10px] text-slate-500">均线多头+前日内包</div><div class="text-sm font-bold">${st.funnel.ma_inside}</div></div>
+          <div class="rounded-xl bg-rose-500/10 py-2"><div class="text-[10px] text-rose-500">合格买点 (K=1)</div><div class="text-sm font-extrabold text-rose-500">${st.funnel.qualified}</div></div>
+        </div>
+      `;
+
+      renderSubTabs('emSubTabs', 'em', [
+        { key: 'signals', label: '合格买点 (换手降序)', count: st.signals.length },
+        { key: 'filtered', label: '全A初筛未达标明细', count: st.filtered.length },
+      ]);
+
+      const mode = state.subTab.em;
+      const rows = filterBySearch(mode === 'signals' ? st.signals : st.filtered);
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">${mode === 'signals' ? '今日沪深全A无同时满足 11 条刚性条件的标的，空仓停泊国债逆回购或短债/货币ETF。' : '当前筛选条件下暂无标的。'}</div>`;
+        return;
+      }
+
+      const pill = (lbl, ok) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${ok ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-slate-200 dark:bg-slate-800 text-slate-400'}">${lbl}${ok ? '✓' : '✗'}</span>`;
+
+      listEl.innerHTML = rows.map((r, i) => `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-3.5 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full ${mode === 'signals' && i === 0 ? 'bg-rose-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'} text-[11px] font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm truncate">${r.name}</span>
+                  <button type="button" data-copy="${r.code}" class="text-[11px] tabular-nums px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-500/15 hover:text-rose-500 transition">${r.code} 📋</button>
+                  ${mode === 'signals' && i === 0 ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500 text-white">K=1 首选</span>' : ''}
+                </div>
+                <div class="mt-1 flex items-center gap-1 flex-wrap">${pill('均线', r.ma_ok)}${pill('内包', r.inside_ok)}${pill('振幅', r.amp_ok)}${pill('量能', r.vol_ok)}${pill('真突破', r.brk_ok)}</div>
+              </div>
+            </div>
+            <div class="text-right tabular-nums shrink-0">
+              <div class="text-base font-extrabold">${fmtNum(r.close)}</div>
+              <div class="text-xs font-bold ${chgClass(r.chg1)}">${fmtPct(r.chg1)}</div>
+            </div>
+          </div>
+          <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-4 gap-2 text-[11px] tabular-nums">
+            <div><span class="text-slate-400 block text-[10px]">换手率(降序)</span><b class="text-rose-500 dark:text-rose-400">${fmtNum(r.turnover)}%</b></div>
+            <div><span class="text-slate-400 block text-[10px]">ATR14%(兜底)</span><b>${fmtNum(r.atr14_pct)}%</b></div>
+            <div><span class="text-slate-400 block text-[10px]">10日振幅</span><b>${fmtNum(r.amp10)}%</b></div>
+            <div><span class="text-slate-400 block text-[10px]">突破C/H2-1</span><b class="${chgClass(r.brk_pct)}">${fmtPct(r.brk_pct)}</b></div>
+          </div>
+          ${mode === 'signals'
+            ? `<div class="mt-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 rounded-lg px-2.5 py-1.5 tabular-nums">次日开盘全仓买（一字涨停放弃）· 预估止损参考：收盘-5% ≈ <b>${fmtNum(r.close * 0.95)}</b> / 盘中-9%熔断 ≈ <b>${fmtNum(r.close * 0.91)}</b> / D+5 收盘满期卖</div>`
+            : (r.reason ? `<div class="mt-2 text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-lg px-2.5 py-1">未达标项：${r.reason}</div>` : '')
+          }
+        </div>
+      `).join('');
+    }
+
     function renderAll() {
       const data = getCurrentData();
       if (!data) return;
       document.getElementById('updatedMeta').textContent = `交易日 ${data.trade_date} · 更新于 ${data.updated_at}`;
-      document.getElementById('coverageBadge').textContent = `股票 ${data.coverage.stocks_evaluated}/${data.coverage.stocks_total} · ETF ${data.coverage.etfs_evaluated}/${data.coverage.etfs_total}`;
+      document.getElementById('coverageBadge').textContent = `20cm ${data.coverage.stocks_evaluated}/${data.coverage.stocks_total} · ETF ${data.coverage.etfs_evaluated}/${data.coverage.etfs_total} · 全A东财已扫`;
       renderTabs();
       renderReview(data);
       renderHpb2(data);
       renderV4(data);
       renderEtf(data);
+      renderEm(data);
     }
 
     function populateDateSelect() {
@@ -789,6 +880,7 @@
           if (sub.dataset.subStrategy === 'hpb2') renderHpb2(data);
           if (sub.dataset.subStrategy === 'v4_sa') renderV4(data);
           if (sub.dataset.subStrategy === 'etf') renderEtf(data);
+          if (sub.dataset.subStrategy === 'em') renderEm(data);
         }
         return;
       }
