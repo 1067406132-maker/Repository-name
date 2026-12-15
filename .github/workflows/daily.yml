@@ -1,7 +1,8 @@
 name: Daily A-Share Review & Screener
 on:
   schedule:
-    - cron: '20 7 * * 1-5'
+    - cron: '17 7 * * 1-5'
+    - cron: '47 7 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write
