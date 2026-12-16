@@ -22,6 +22,7 @@ CST = timezone(timedelta(hours=8))
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 CSI_CACHE = DATA_DIR / "000906cons_cache.xls"
+FULL_A_CACHE = DATA_DIR / "full_a_sample_cache.json"
 
 CORE_INDICES = [
     ("sh000001", "上证指数"),
@@ -516,37 +517,54 @@ def eval_etf_v6d23(code6: str, name: str, category: str, df: pd.DataFrame, targe
 
 
 def scan_full_a_breadth_sample(target_date: str):
-    """Stratified systematic full-A sample (~440 stocks across SH Main/STAR & SZ Main/ChiNext)
-    for fast, low-error Breadth60_MA5 approximation.
+    """Stratified systematic full-A sample (~400+ stocks across SH Main/STAR & SZ Main/ChiNext)
+    with local cache fallback so Sina rate limits never wipe out full-A Breadth60_MA5.
     """
     sample_syms = []
-    try:
-        for page in [4, 10, 16, 22, 28, 34, 40, 46, 52]:
-            url = (
-                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-                f"Market_Center.getHQNodeData?page={page}&num=100&sort=symbol&asc=1&node=hs_a"
-            )
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"},
-            )
-            with urllib.request.urlopen(req, timeout=12) as r:
-                arr = json.loads(r.read().decode("utf-8"))
-            if not arr:
+    for page in [4, 10, 16, 22, 28, 34, 40, 46, 52]:
+        url = (
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            f"Market_Center.getHQNodeData?page={page}&num=100&sort=symbol&asc=1&node=hs_a"
+        )
+        arr = None
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"},
+                )
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    arr = json.loads(r.read().decode("utf-8"))
+                break
+            except Exception as e:
+                if attempt == 1:
+                    print(f"[WARN] Full-A sample page {page} failed: {e}", file=sys.stderr)
+                time.sleep(0.8 * (attempt + 1))
+        time.sleep(0.35)
+        if not arr:
+            continue
+        for idx, x in enumerate(arr):
+            if idx % 2 != 0:
                 continue
-            for idx, x in enumerate(arr):
-                if idx % 2 != 0:
-                    continue
-                sym = str(x.get("symbol") or "")
-                code = str(x.get("code") or "").zfill(6)
-                name = str(x.get("name") or "").strip()
-                if sym.startswith("bj") or code.startswith(("8", "4", "92")):
-                    continue
-                if name.startswith(("ST", "*ST", "S")):
-                    continue
-                sample_syms.append((sym, name))
-    except Exception as e:
-        print(f"[WARN] Full-A breadth sample list failed: {e}", file=sys.stderr)
+            sym = str(x.get("symbol") or "")
+            code = str(x.get("code") or "").zfill(6)
+            name = str(x.get("name") or "").strip()
+            if sym.startswith("bj") or code.startswith(("8", "4", "92")):
+                continue
+            if name.startswith(("ST", "*ST", "S")):
+                continue
+            sample_syms.append([sym, name])
+
+    if len(sample_syms) >= 300:
+        try:
+            FULL_A_CACHE.write_text(json.dumps(sample_syms, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    elif FULL_A_CACHE.exists():
+        print(f"[INFO] Live Sina sample only got {len(sample_syms)}, using cached full-A sample list", file=sys.stderr)
+        sample_syms = json.loads(FULL_A_CACHE.read_text(encoding="utf-8"))
+    else:
+        print(f"[WARN] Full-A breadth sample too small ({len(sample_syms)}) and no cache exists", file=sys.stderr)
         return []
 
     records = []
@@ -800,6 +818,35 @@ def regime_label(ma5, open_th=35.0, clear_th=25.0):
     return {"code": "CLEAR", "label": "防御熔断", "action": "老仓次日开盘清仓，全仓停泊 511260 十年国债ETF"}
 
 
+def etf_regime_label(series):
+    """Exact V6D2.3 ETF_B60 hysteresis switch:
+    < 30% breaker ON (pause new entries, hold existing positions normally — NO forced clear);
+    >= 40% breaker OFF (allow new entries); 30%~40% keeps prior state.
+    """
+    if not series:
+        return {"code": "UNKNOWN", "label": "待核验", "action": "数据不足"}
+    breaker_on = False
+    for pt in series:
+        v = pt.get("ma5")
+        if v is None:
+            continue
+        if v < 30.0:
+            breaker_on = True
+        elif v >= 40.0:
+            breaker_on = False
+    if breaker_on:
+        return {
+            "code": "HOLD",
+            "label": "暂停开新仓",
+            "action": "ETF_B60<30%熔断：暂停开新仓，老仓照常按原规则持有（不强清），闲钱停泊 511260",
+        }
+    return {
+        "code": "OPEN",
+        "label": "允许开仓",
+        "action": "ETF_B60正常：按 RS20 降序建仓（T+1开盘跳过低开<-1%）",
+    }
+
+
 def main():
     t0 = time.time()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -929,7 +976,7 @@ def main():
             },
             "etf_leaders": {
                 "latest": etf_breadth[-1] if etf_breadth else None,
-                "regime": regime_label(cur_etf_b60, 40.0, 30.0),
+                "regime": etf_regime_label(etf_breadth),
                 "series": etf_breadth[-10:],
             },
         },
