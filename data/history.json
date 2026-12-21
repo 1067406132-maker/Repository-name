@@ -1,5 +1,1779 @@
 [
   {
+    "trade_date": "2026-12-21",
+    "updated_at": "2026-12-21 16:29:55 CST",
+    "csi800_snapshot": "20261218",
+    "coverage": {
+      "stocks_evaluated": 195,
+      "stocks_total": 196,
+      "skipped_stocks": [
+        {
+          "code": "301611",
+          "name": "珂玛科技",
+          "reason": "停牌/数据止于2026-12-10"
+        }
+      ],
+      "etfs_evaluated": 40,
+      "etfs_total": 40,
+      "full_a_sample_size": 399
+    },
+    "indices": [
+      {
+        "symbol": "sh000001",
+        "name": "上证指数",
+        "date": "2026-12-21",
+        "close": 3624.26,
+        "chg1": 0.12,
+        "chg5": -0.23,
+        "chg20": 2.41,
+        "above_ma20": true,
+        "above_ma60": false,
+        "ma20": 3614.29,
+        "ma60": 3678.69,
+        "amt_yi": 6164.2,
+        "vr": 0.85
+      },
+      {
+        "symbol": "sz399001",
+        "name": "深证成指",
+        "date": "2026-12-21",
+        "close": 10833.03,
+        "chg1": 1.03,
+        "chg5": 0.78,
+        "chg20": 3.62,
+        "above_ma20": true,
+        "above_ma60": false,
+        "ma20": 10728.6,
+        "ma60": 11383.9,
+        "amt_yi": 7434.7,
+        "vr": 0.91
+      },
+      {
+        "symbol": "sz399006",
+        "name": "创业板指",
+        "date": "2026-12-21",
+        "close": 2365.32,
+        "chg1": 1.15,
+        "chg5": 1.84,
+        "chg20": 3.73,
+        "above_ma20": true,
+        "above_ma60": false,
+        "ma20": 2354.46,
+        "ma60": 2586.5,
+        "amt_yi": 3426.7,
+        "vr": 0.95
+      },
+      {
+        "symbol": "sh000688",
+        "name": "科创50",
+        "date": "2026-12-21",
+        "close": 1329.98,
+        "chg1": -1.04,
+        "chg5": -0.24,
+        "chg20": 8.31,
+        "above_ma20": false,
+        "above_ma60": false,
+        "ma20": 1336.68,
+        "ma60": 1345.73,
+        "amt_yi": 794.4,
+        "vr": 0.86
+      },
+      {
+        "symbol": "sh000300",
+        "name": "沪深300",
+        "date": "2026-12-21",
+        "close": 3987.46,
+        "chg1": -0.08,
+        "chg5": -0.27,
+        "chg20": 0.74,
+        "above_ma20": false,
+        "above_ma60": false,
+        "ma20": 4006.5,
+        "ma60": 4103.13,
+        "amt_yi": 3401.9,
+        "vr": 0.74
+      },
+      {
+        "symbol": "sh000016",
+        "name": "上证50",
+        "date": "2026-12-21",
+        "close": 2766.18,
+        "chg1": -0.59,
+        "chg5": -1.05,
+        "chg20": 0.15,
+        "above_ma20": false,
+        "above_ma60": false,
+        "ma20": 2803.11,
+        "ma60": 2792.36,
+        "amt_yi": 929.8,
+        "vr": 0.67
+      },
+      {
+        "symbol": "bj899050",
+        "name": "北证50",
+        "date": "2026-12-21",
+        "close": 829.65,
+        "chg1": 1.96,
+        "chg5": 1.1,
+        "chg20": 4.31,
+        "above_ma20": true,
+        "above_ma60": false,
+        "ma20": 825.63,
+        "ma60": 902.31,
+        "amt_yi": 87.5,
+        "vr": 0.72
+      }
+    ],
+    "breadth": {
+      "full_a_sample": {
+        "latest": {
+          "date": "2026-12-21",
+          "above": 127,
+          "total": 399,
+          "pct": 31.83,
+          "ma5": 25.97
+        },
+        "regime": {
+          "code": "HOLD",
+          "label": "暂停开新仓",
+          "action": "老仓照常持有，新信号跳过，闲钱停泊 511260"
+        },
+        "series": [
+          {
+            "date": "2026-11-17",
+            "above": 61,
+            "total": 401,
+            "pct": 15.21,
+            "ma5": 20.63
+          },
+          {
+            "date": "2026-11-18",
+            "above": 47,
+            "total": 401,
+            "pct": 11.72,
+            "ma5": 17.78
+          },
+          {
+            "date": "2026-11-19",
+            "above": 41,
+            "total": 401,
+            "pct": 10.22,
+            "ma5": 15.02
+          },
+          {
+            "date": "2026-11-20",
+            "above": 37,
+            "total": 401,
+            "pct": 9.23,
+            "ma5": 12.82
+          },
+          {
+            "date": "2026-11-23",
+            "above": 43,
+            "total": 401,
+            "pct": 10.72,
+            "ma5": 11.42
+          },
+          {
+            "date": "2026-11-24",
+            "above": 47,
+            "total": 401,
+            "pct": 11.72,
+            "ma5": 10.72
+          },
+          {
+            "date": "2026-11-25",
+            "above": 36,
+            "total": 401,
+            "pct": 8.98,
+            "ma5": 10.17
+          },
+          {
+            "date": "2026-11-26",
+            "above": 37,
+            "total": 401,
+            "pct": 9.23,
+            "ma5": 9.98
+          },
+          {
+            "date": "2026-11-27",
+            "above": 58,
+            "total": 401,
+            "pct": 14.46,
+            "ma5": 11.02
+          },
+          {
+            "date": "2026-11-30",
+            "above": 84,
+            "total": 401,
+            "pct": 20.95,
+            "ma5": 13.07
+          },
+          {
+            "date": "2026-12-01",
+            "above": 70,
+            "total": 399,
+            "pct": 17.54,
+            "ma5": 14.23
+          },
+          {
+            "date": "2026-12-02",
+            "above": 73,
+            "total": 400,
+            "pct": 18.25,
+            "ma5": 16.09
+          },
+          {
+            "date": "2026-12-03",
+            "above": 76,
+            "total": 400,
+            "pct": 19.0,
+            "ma5": 18.04
+          },
+          {
+            "date": "2026-12-04",
+            "above": 59,
+            "total": 399,
+            "pct": 14.79,
+            "ma5": 18.11
+          },
+          {
+            "date": "2026-12-07",
+            "above": 56,
+            "total": 400,
+            "pct": 14.0,
+            "ma5": 16.72
+          },
+          {
+            "date": "2026-12-08",
+            "above": 71,
+            "total": 400,
+            "pct": 17.75,
+            "ma5": 16.76
+          },
+          {
+            "date": "2026-12-09",
+            "above": 64,
+            "total": 400,
+            "pct": 16.0,
+            "ma5": 16.31
+          },
+          {
+            "date": "2026-12-10",
+            "above": 78,
+            "total": 400,
+            "pct": 19.5,
+            "ma5": 16.41
+          },
+          {
+            "date": "2026-12-11",
+            "above": 88,
+            "total": 400,
+            "pct": 22.0,
+            "ma5": 17.85
+          },
+          {
+            "date": "2026-12-14",
+            "above": 109,
+            "total": 400,
+            "pct": 27.25,
+            "ma5": 20.5
+          },
+          {
+            "date": "2026-12-15",
+            "above": 106,
+            "total": 400,
+            "pct": 26.5,
+            "ma5": 22.25
+          },
+          {
+            "date": "2026-12-16",
+            "above": 94,
+            "total": 400,
+            "pct": 23.5,
+            "ma5": 23.75
+          },
+          {
+            "date": "2026-12-17",
+            "above": 93,
+            "total": 400,
+            "pct": 23.25,
+            "ma5": 24.5
+          },
+          {
+            "date": "2026-12-18",
+            "above": 99,
+            "total": 400,
+            "pct": 24.75,
+            "ma5": 25.05
+          },
+          {
+            "date": "2026-12-21",
+            "above": 127,
+            "total": 399,
+            "pct": 31.83,
+            "ma5": 25.97
+          }
+        ],
+        "note": "沪深全A跨板块等距抽样 C>MA60 占比5日均值（HPB v2.0 & V4_SA 主风控口径）"
+      },
+      "pool_20cm": {
+        "latest": {
+          "date": "2026-12-21",
+          "above": 70,
+          "total": 195,
+          "pct": 35.9,
+          "ma5": 31.38
+        },
+        "regime": {
+          "code": "HOLD",
+          "label": "暂停开新仓",
+          "action": "老仓照常持有，新信号跳过，闲钱停泊 511260"
+        },
+        "series": [
+          {
+            "date": "2026-11-17",
+            "above": 28,
+            "total": 195,
+            "pct": 14.36,
+            "ma5": 18.67
+          },
+          {
+            "date": "2026-11-18",
+            "above": 28,
+            "total": 195,
+            "pct": 14.36,
+            "ma5": 16.62
+          },
+          {
+            "date": "2026-11-19",
+            "above": 29,
+            "total": 195,
+            "pct": 14.87,
+            "ma5": 15.49
+          },
+          {
+            "date": "2026-11-20",
+            "above": 19,
+            "total": 195,
+            "pct": 9.74,
+            "ma5": 13.85
+          },
+          {
+            "date": "2026-11-23",
+            "above": 26,
+            "total": 195,
+            "pct": 13.33,
+            "ma5": 13.33
+          },
+          {
+            "date": "2026-11-24",
+            "above": 27,
+            "total": 195,
+            "pct": 13.85,
+            "ma5": 13.23
+          },
+          {
+            "date": "2026-11-25",
+            "above": 21,
+            "total": 195,
+            "pct": 10.77,
+            "ma5": 12.51
+          },
+          {
+            "date": "2026-11-26",
+            "above": 19,
+            "total": 195,
+            "pct": 9.74,
+            "ma5": 11.49
+          },
+          {
+            "date": "2026-11-27",
+            "above": 45,
+            "total": 195,
+            "pct": 23.08,
+            "ma5": 14.15
+          },
+          {
+            "date": "2026-11-30",
+            "above": 66,
+            "total": 195,
+            "pct": 33.85,
+            "ma5": 18.26
+          },
+          {
+            "date": "2026-12-01",
+            "above": 55,
+            "total": 195,
+            "pct": 28.21,
+            "ma5": 21.13
+          },
+          {
+            "date": "2026-12-02",
+            "above": 62,
+            "total": 195,
+            "pct": 31.79,
+            "ma5": 25.33
+          },
+          {
+            "date": "2026-12-03",
+            "above": 62,
+            "total": 195,
+            "pct": 31.79,
+            "ma5": 29.74
+          },
+          {
+            "date": "2026-12-04",
+            "above": 53,
+            "total": 195,
+            "pct": 27.18,
+            "ma5": 30.56
+          },
+          {
+            "date": "2026-12-07",
+            "above": 46,
+            "total": 195,
+            "pct": 23.59,
+            "ma5": 28.51
+          },
+          {
+            "date": "2026-12-08",
+            "above": 59,
+            "total": 195,
+            "pct": 30.26,
+            "ma5": 28.92
+          },
+          {
+            "date": "2026-12-09",
+            "above": 62,
+            "total": 195,
+            "pct": 31.79,
+            "ma5": 28.92
+          },
+          {
+            "date": "2026-12-10",
+            "above": 67,
+            "total": 195,
+            "pct": 34.36,
+            "ma5": 29.44
+          },
+          {
+            "date": "2026-12-11",
+            "above": 62,
+            "total": 195,
+            "pct": 31.79,
+            "ma5": 30.36
+          },
+          {
+            "date": "2026-12-14",
+            "above": 60,
+            "total": 195,
+            "pct": 30.77,
+            "ma5": 31.79
+          },
+          {
+            "date": "2026-12-15",
+            "above": 63,
+            "total": 195,
+            "pct": 32.31,
+            "ma5": 32.21
+          },
+          {
+            "date": "2026-12-16",
+            "above": 60,
+            "total": 195,
+            "pct": 30.77,
+            "ma5": 32.0
+          },
+          {
+            "date": "2026-12-17",
+            "above": 58,
+            "total": 195,
+            "pct": 29.74,
+            "ma5": 31.08
+          },
+          {
+            "date": "2026-12-18",
+            "above": 55,
+            "total": 195,
+            "pct": 28.21,
+            "ma5": 30.36
+          },
+          {
+            "date": "2026-12-21",
+            "above": 70,
+            "total": 195,
+            "pct": 35.9,
+            "ma5": 31.38
+          }
+        ],
+        "note": "中证800∩20cm池内 C>MA60 占比5日均值（对照参考）"
+      },
+      "etf_leaders": {
+        "latest": {
+          "date": "2026-12-21",
+          "above": 10,
+          "total": 40,
+          "pct": 25.0,
+          "ma5": 20.0
+        },
+        "regime": {
+          "code": "HOLD",
+          "label": "暂停开新仓",
+          "action": "ETF_B60<30%熔断：暂停开新仓，老仓照常按原规则持有（不强清），闲钱停泊 511260"
+        },
+        "series": [
+          {
+            "date": "2026-12-08",
+            "above": 9,
+            "total": 40,
+            "pct": 22.5,
+            "ma5": 22.5
+          },
+          {
+            "date": "2026-12-09",
+            "above": 8,
+            "total": 40,
+            "pct": 20.0,
+            "ma5": 21.25
+          },
+          {
+            "date": "2026-12-10",
+            "above": 12,
+            "total": 40,
+            "pct": 30.0,
+            "ma5": 24.17
+          },
+          {
+            "date": "2026-12-11",
+            "above": 8,
+            "total": 40,
+            "pct": 20.0,
+            "ma5": 23.12
+          },
+          {
+            "date": "2026-12-14",
+            "above": 8,
+            "total": 40,
+            "pct": 20.0,
+            "ma5": 22.5
+          },
+          {
+            "date": "2026-12-15",
+            "above": 6,
+            "total": 40,
+            "pct": 15.0,
+            "ma5": 21.0
+          },
+          {
+            "date": "2026-12-16",
+            "above": 7,
+            "total": 40,
+            "pct": 17.5,
+            "ma5": 20.5
+          },
+          {
+            "date": "2026-12-17",
+            "above": 8,
+            "total": 40,
+            "pct": 20.0,
+            "ma5": 18.5
+          },
+          {
+            "date": "2026-12-18",
+            "above": 9,
+            "total": 40,
+            "pct": 22.5,
+            "ma5": 19.0
+          },
+          {
+            "date": "2026-12-21",
+            "above": 10,
+            "total": 40,
+            "pct": 25.0,
+            "ma5": 20.0
+          }
+        ]
+      }
+    },
+    "strategies": {
+      "hpb2": {
+        "name": "HPB v2.0 高赔率突破",
+        "pool": "中证800 ∩ 20cm (官方成分自动更新)",
+        "slots": "K=3 等权 (33.3%/槽) | 排序: RS20降序 | 卖出: 收盘<MA20",
+        "funnel": {
+          "raw_brk": 10,
+          "wave_first": 7,
+          "qualified": 2,
+          "ma20_exits": 10
+        },
+        "signals": [
+          {
+            "code": "688615",
+            "name": "合合信息",
+            "close": 97.29,
+            "chg1": 10.56,
+            "ma20": 90.08,
+            "rs20": 13.86,
+            "vr": 2.32,
+            "bias60": 8.15,
+            "clv": 0.84,
+            "amt20_yi": 3.34,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": true,
+              "exit_today": false,
+              "sc3": 2,
+              "f1": true,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 6,
+              "qs": 2,
+              "tier": "B/C",
+              "atr_p": 3.99,
+              "b5_pct": 6.12,
+              "vr20": 2.18
+            }
+          },
+          {
+            "code": "688281",
+            "name": "华秦科技",
+            "close": 42.15,
+            "chg1": 5.64,
+            "ma20": 39.77,
+            "rs20": 8.72,
+            "vr": 1.95,
+            "bias60": -2.65,
+            "clv": 0.77,
+            "amt20_yi": 0.94,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": true,
+              "exit_today": false,
+              "sc3": 2,
+              "f1": true,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 9,
+              "qs": 3,
+              "tier": "A",
+              "atr_p": 3.57,
+              "b5_pct": 4.1,
+              "vr20": 1.9
+            }
+          }
+        ],
+        "filtered": [
+          {
+            "code": "688114",
+            "name": "华大智造",
+            "close": 58.18,
+            "chg1": 5.65,
+            "ma20": 50.4,
+            "rs20": 17.77,
+            "vr": 2.02,
+            "bias60": 2.14,
+            "clv": 0.61,
+            "amt20_yi": 3.01,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": "SC3=1<2 (缺F1/F2)"
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 6,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 5.42,
+              "b5_pct": 8.98,
+              "vr20": 1.93
+            }
+          },
+          {
+            "code": "688772",
+            "name": "珠海冠宇",
+            "close": 16.31,
+            "chg1": 3.49,
+            "ma20": 14.61,
+            "rs20": 12.33,
+            "vr": 1.25,
+            "bias60": 11.11,
+            "clv": 0.6,
+            "amt20_yi": 4.27,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": "SC3=1<2 (缺F1/F2) / 量比1.25x<1.5"
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 3,
+              "qs": 0,
+              "tier": "B/C",
+              "atr_p": 4.68,
+              "b5_pct": 5.73,
+              "vr20": 1.23
+            }
+          },
+          {
+            "code": "688563",
+            "name": "航材股份",
+            "close": 46.6,
+            "chg1": 4.93,
+            "ma20": 44.07,
+            "rs20": 8.2,
+            "vr": 1.54,
+            "bias60": -2.68,
+            "clv": 0.68,
+            "amt20_yi": 0.89,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": "SC3=1<2 (缺F1/F2)"
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 7,
+              "qs": 2,
+              "tier": "B/C",
+              "atr_p": 3.14,
+              "b5_pct": 3.19,
+              "vr20": 1.5
+            }
+          },
+          {
+            "code": "688692",
+            "name": "达梦数据",
+            "close": 186.6,
+            "chg1": 9.46,
+            "ma20": 171.5,
+            "rs20": 6.63,
+            "vr": 2.54,
+            "bias60": 4.97,
+            "clv": 0.65,
+            "amt20_yi": 2.54,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": "SC3=1<2 (缺F1/F2)"
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 8,
+              "qs": 3,
+              "tier": "A",
+              "atr_p": 4.59,
+              "b5_pct": 6.71,
+              "vr20": 2.37
+            }
+          },
+          {
+            "code": "688188",
+            "name": "柏楚电子",
+            "close": 101.4,
+            "chg1": 1.23,
+            "ma20": 96.26,
+            "rs20": 6.31,
+            "vr": 0.79,
+            "bias60": 5.36,
+            "clv": 0.59,
+            "amt20_yi": 2.96,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": true,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": "SC3=1<2 (缺F1/F2) / 量比0.79x<1.5"
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 5,
+              "qs": 2,
+              "tier": "B/C",
+              "atr_p": 2.71,
+              "b5_pct": 1.29,
+              "vr20": 0.8
+            }
+          }
+        ],
+        "exits": [
+          {
+            "code": "688041",
+            "name": "海光信息",
+            "close": 189.22,
+            "chg1": -3.95,
+            "ma20": 193.1,
+            "rs20": 15.38,
+            "vr": 0.73,
+            "bias60": -4.53,
+            "clv": 0.02,
+            "amt20_yi": 55.27,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 0,
+              "f1": false,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 6.25,
+              "b5_pct": -2.34,
+              "vr20": 0.75
+            }
+          },
+          {
+            "code": "300604",
+            "name": "长川科技",
+            "close": 210.9,
+            "chg1": -3.0,
+            "ma20": 217.57,
+            "rs20": 18.54,
+            "vr": 0.58,
+            "bias60": 1.01,
+            "clv": 0.19,
+            "amt20_yi": 51.96,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 6.46,
+              "b5_pct": -3.2,
+              "vr20": 0.59
+            }
+          },
+          {
+            "code": "688147",
+            "name": "微导纳米",
+            "close": 60.82,
+            "chg1": -2.92,
+            "ma20": 61.49,
+            "rs20": 22.1,
+            "vr": 0.66,
+            "bias60": -12.51,
+            "clv": 0.31,
+            "amt20_yi": 9.86,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 9.14,
+              "b5_pct": -3.75,
+              "vr20": 0.66
+            }
+          },
+          {
+            "code": "688012",
+            "name": "中微公司",
+            "close": 268.04,
+            "chg1": -2.53,
+            "ma20": 268.23,
+            "rs20": 3.75,
+            "vr": 0.53,
+            "bias60": -1.28,
+            "clv": 0.0,
+            "amt20_yi": 61.66,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 0,
+              "f1": false,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 5.46,
+              "b5_pct": -1.47,
+              "vr20": 0.54
+            }
+          },
+          {
+            "code": "300570",
+            "name": "太辰光",
+            "close": 123.77,
+            "chg1": -1.97,
+            "ma20": 124.67,
+            "rs20": 21.51,
+            "vr": 0.5,
+            "bias60": -13.79,
+            "clv": 0.35,
+            "amt20_yi": 39.04,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 0,
+              "f1": false,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 10.99,
+              "b5_pct": -4.24,
+              "vr20": 0.5
+            }
+          },
+          {
+            "code": "300498",
+            "name": "温氏股份",
+            "close": 16.81,
+            "chg1": -1.52,
+            "ma20": 16.99,
+            "rs20": -3.72,
+            "vr": 0.93,
+            "bias60": 3.12,
+            "clv": 0.61,
+            "amt20_yi": 8.25,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 1,
+              "f1": false,
+              "f2": true,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 2.54,
+              "b5_pct": -1.32,
+              "vr20": 0.94
+            }
+          },
+          {
+            "code": "300308",
+            "name": "中际旭创",
+            "close": 445.58,
+            "chg1": -1.42,
+            "ma20": 445.84,
+            "rs20": 6.8,
+            "vr": 0.51,
+            "bias60": -20.27,
+            "clv": 0.17,
+            "amt20_yi": 192.0,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 5.94,
+              "b5_pct": 0.41,
+              "vr20": 0.52
+            }
+          },
+          {
+            "code": "300502",
+            "name": "新易盛",
+            "close": 195.5,
+            "chg1": -1.01,
+            "ma20": 197.25,
+            "rs20": 7.8,
+            "vr": 0.5,
+            "bias60": -20.69,
+            "clv": 0.11,
+            "amt20_yi": 171.15,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 1,
+              "f1": false,
+              "f2": false,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 6.8,
+              "b5_pct": -0.58,
+              "vr20": 0.53
+            }
+          },
+          {
+            "code": "300666",
+            "name": "江丰电子",
+            "close": 219.55,
+            "chg1": -0.86,
+            "ma20": 221.54,
+            "rs20": 12.53,
+            "vr": 0.65,
+            "bias60": 7.55,
+            "clv": 0.43,
+            "amt20_yi": 30.32,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 0,
+              "f1": false,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 7.32,
+              "b5_pct": -3.3,
+              "vr20": 0.66
+            }
+          },
+          {
+            "code": "688409",
+            "name": "富创精密",
+            "close": 123.01,
+            "chg1": -0.03,
+            "ma20": 123.42,
+            "rs20": 11.83,
+            "vr": 0.65,
+            "bias60": -7.52,
+            "clv": 0.49,
+            "amt20_yi": 12.72,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": true,
+              "sc3": 0,
+              "f1": false,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": false,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 4,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 7.36,
+              "b5_pct": -2.13,
+              "vr20": 0.66
+            }
+          }
+        ]
+      },
+      "v4_sa": {
+        "name": "V4_SA 均线多头突破",
+        "pool": "中证800 ∩ 20cm (官方成分自动更新)",
+        "slots": "K=5 稳健 / K=2 激进 | 排序: S>A, ATR%升序 | 止损: A2(-6%/LLV20)",
+        "funnel": {
+          "raw": 2,
+          "wave": 0,
+          "qualified": 0
+        },
+        "signals": [],
+        "filtered": [
+          {
+            "code": "300759",
+            "name": "康龙化成",
+            "close": 49.75,
+            "chg1": 4.76,
+            "ma20": 44.26,
+            "rs20": 20.75,
+            "vr": 1.34,
+            "bias60": 16.78,
+            "clv": 0.79,
+            "amt20_yi": 13.56,
+            "hpb": {
+              "raw_brk": false,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 3,
+              "f1": true,
+              "f2": true,
+              "f3": true,
+              "reason": ""
+            },
+            "v4": {
+              "raw": true,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 6,
+              "qs": 1,
+              "tier": "B/C",
+              "atr_p": 4.11,
+              "b5_pct": 6.77,
+              "vr20": 1.35
+            }
+          },
+          {
+            "code": "688561",
+            "name": "奇安信",
+            "close": 32.85,
+            "chg1": 13.04,
+            "ma20": 27.21,
+            "rs20": 46.65,
+            "vr": 2.17,
+            "bias60": 21.51,
+            "clv": 0.81,
+            "amt20_yi": 4.96,
+            "hpb": {
+              "raw_brk": true,
+              "wave_first": false,
+              "xg": false,
+              "exit_today": false,
+              "sc3": 1,
+              "f1": true,
+              "f2": false,
+              "f3": false,
+              "reason": ""
+            },
+            "v4": {
+              "raw": true,
+              "wave": false,
+              "xg": false,
+              "exit_today": false,
+              "sc11": 6,
+              "qs": 2,
+              "tier": "B/C",
+              "atr_p": 6.9,
+              "b5_pct": 10.76,
+              "vr20": 2.0
+            }
+          }
+        ]
+      },
+      "etf_v6d23": {
+        "name": "ETF V6D2.3 龙头波段",
+        "pool": "核心龙头ETF池 (40只)",
+        "slots": "K=3 等权 | 排序: RS20降序 | T+1开盘买(跳过低开<-1%)",
+        "funnel": {
+          "bp_raw": 1,
+          "wave_first": 1,
+          "qualified": 1
+        },
+        "signals": [
+          {
+            "code": "512170",
+            "name": "医疗ETF",
+            "category": "医药",
+            "close": 0.347,
+            "chg1": 2.97,
+            "rs20": 5.15,
+            "bias60": 3.24,
+            "amt20_yi": 3.24,
+            "above_ma60": true,
+            "bp_raw": true,
+            "wave_first": true,
+            "xg": true,
+            "reason": ""
+          }
+        ],
+        "filtered": [],
+        "top_rs": [
+          {
+            "code": "513120",
+            "name": "港股创新药ETF",
+            "category": "跨境",
+            "close": 1.262,
+            "chg1": 1.2,
+            "rs20": 12.38,
+            "bias60": 2.88,
+            "amt20_yi": 53.27,
+            "above_ma60": true,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "562500",
+            "name": "机器人ETF",
+            "category": "科技",
+            "close": 0.91,
+            "chg1": 3.76,
+            "rs20": 11.66,
+            "bias60": 6.41,
+            "amt20_yi": 7.41,
+            "above_ma60": true,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "515880",
+            "name": "通信ETF",
+            "category": "科技",
+            "close": 0.423,
+            "chg1": 0.95,
+            "rs20": 11.02,
+            "bias60": -10.68,
+            "amt20_yi": 28.63,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "159819",
+            "name": "人工智能ETF",
+            "category": "科技",
+            "close": 1.397,
+            "chg1": 1.23,
+            "rs20": 9.83,
+            "bias60": -2.91,
+            "amt20_yi": 3.94,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "588200",
+            "name": "科创芯片ETF",
+            "category": "科技",
+            "close": 0.902,
+            "chg1": -0.99,
+            "rs20": 9.73,
+            "bias60": -1.99,
+            "amt20_yi": 38.58,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "588000",
+            "name": "科创50ETF",
+            "category": "宽基",
+            "close": 1.408,
+            "chg1": -0.56,
+            "rs20": 8.47,
+            "bias60": -0.98,
+            "amt20_yi": 105.85,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "513100",
+            "name": "纳指ETF",
+            "category": "跨境",
+            "close": 2.216,
+            "chg1": 3.31,
+            "rs20": 8.1,
+            "bias60": -0.04,
+            "amt20_yi": 2.85,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "512100",
+            "name": "中证1000ETF",
+            "category": "宽基",
+            "close": 2.551,
+            "chg1": 2.04,
+            "rs20": 8.0,
+            "bias60": -3.39,
+            "amt20_yi": 57.66,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "512690",
+            "name": "酒ETF",
+            "category": "消费",
+            "close": 0.466,
+            "chg1": -0.64,
+            "rs20": 7.87,
+            "bias60": 6.63,
+            "amt20_yi": 6.79,
+            "above_ma60": true,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          },
+          {
+            "code": "512660",
+            "name": "军工ETF",
+            "category": "周期制造",
+            "close": 0.979,
+            "chg1": 3.27,
+            "rs20": 7.7,
+            "bias60": -3.26,
+            "amt20_yi": 2.78,
+            "above_ma60": false,
+            "bp_raw": false,
+            "wave_first": false,
+            "xg": false,
+            "reason": ""
+          }
+        ]
+      },
+      "em_breakout": {
+        "name": "东财突破回踩 (进攻均衡版 K=1)",
+        "pool": "沪深全A (剔除ST/北交所)",
+        "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
+        "status": "ok",
+        "funnel": {
+          "prefilter": 39,
+          "ma_inside": 0,
+          "qualified": 0
+        },
+        "signals": [],
+        "filtered": [
+          {
+            "code": "002361",
+            "name": "神剑股份",
+            "close": 7.89,
+            "chg1": 2.6,
+            "turnover": 5.71,
+            "atr14_pct": 4.69,
+            "amp10": 10.95,
+            "brk_pct": 2.6,
+            "amt_yi": 3.77,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": true,
+            "vol_ok": true,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 4,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2)"
+          },
+          {
+            "code": "603703",
+            "name": "盛洋科技",
+            "close": 8.65,
+            "chg1": 2.13,
+            "turnover": 5.16,
+            "atr14_pct": 5.7,
+            "amp10": 13.22,
+            "brk_pct": 4.22,
+            "amt_yi": 1.84,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": true,
+            "vol_ok": true,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 4,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2)"
+          },
+          {
+            "code": "000716",
+            "name": "黑芝麻",
+            "close": 5.98,
+            "chg1": 2.75,
+            "turnover": 7.31,
+            "atr14_pct": 8.4,
+            "amp10": 15.33,
+            "brk_pct": 3.1,
+            "amt_yi": 3.17,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅15.3%不在(10,15) / 量能(V5<V10且V>V5)"
+          },
+          {
+            "code": "301368",
+            "name": "丰立智能",
+            "close": 43.83,
+            "chg1": 2.45,
+            "turnover": 7.01,
+            "atr14_pct": 7.02,
+            "amp10": 36.32,
+            "brk_pct": 2.31,
+            "amt_yi": 3.63,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅36.3%不在(10,15) / 量能(V5<V10且V>V5)"
+          },
+          {
+            "code": "000668",
+            "name": "荣丰控股",
+            "close": 15.95,
+            "chg1": 2.64,
+            "turnover": 6.6,
+            "atr14_pct": 7.25,
+            "amp10": 39.26,
+            "brk_pct": 4.18,
+            "amt_yi": 1.45,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": true,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 10日振幅39.3%不在(10,15)"
+          },
+          {
+            "code": "688049",
+            "name": "炬芯科技",
+            "close": 49.48,
+            "chg1": 2.25,
+            "turnover": 6.45,
+            "atr14_pct": 5.58,
+            "amp10": 29.3,
+            "brk_pct": 2.36,
+            "amt_yi": 5.6,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅29.3%不在(10,15) / 量能(V5<V10且V>V5)"
+          },
+          {
+            "code": "301395",
+            "name": "仁信新材",
+            "close": 20.08,
+            "chg1": 2.14,
+            "turnover": 5.97,
+            "atr14_pct": 8.91,
+            "amp10": 29.93,
+            "brk_pct": -4.79,
+            "amt_yi": 1.53,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": true,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅29.9%不在(10,15) / 真突破(C/H2-1=-4.79%<0.5%)"
+          },
+          {
+            "code": "300686",
+            "name": "智动力",
+            "close": 16.5,
+            "chg1": 2.74,
+            "turnover": 5.76,
+            "atr14_pct": 11.31,
+            "amp10": 51.17,
+            "brk_pct": 3.0,
+            "amt_yi": 2.45,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅51.2%不在(10,15) / 量能(V5<V10且V>V5)"
+          },
+          {
+            "code": "688813",
+            "name": "泰金新能",
+            "close": 69.85,
+            "chg1": 2.18,
+            "turnover": 5.69,
+            "atr14_pct": 6.03,
+            "amp10": 12.84,
+            "brk_pct": -3.79,
+            "amt_yi": 1.27,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": true,
+            "vol_ok": true,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 真突破(C/H2-1=-3.79%<0.5%)"
+          },
+          {
+            "code": "603395",
+            "name": "红四方",
+            "close": 18.89,
+            "chg1": 2.5,
+            "turnover": 5.21,
+            "atr14_pct": 5.06,
+            "amp10": 11.65,
+            "brk_pct": -0.21,
+            "amt_yi": 0.63,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": true,
+            "vol_ok": true,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 3,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 真突破(C/H2-1=-0.21%<0.5%)"
+          },
+          {
+            "code": "603009",
+            "name": "北特科技",
+            "close": 73.4,
+            "chg1": 2.13,
+            "turnover": 7.87,
+            "atr14_pct": 7.11,
+            "amp10": 30.99,
+            "brk_pct": -8.09,
+            "amt_yi": 19.67,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅31.0%不在(10,15) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-8.09%<0.5%)"
+          },
+          {
+            "code": "300786",
+            "name": "国林科技",
+            "close": 12.17,
+            "chg1": 2.1,
+            "turnover": 7.83,
+            "atr14_pct": 6.73,
+            "amp10": 18.98,
+            "brk_pct": 0.5,
+            "amt_yi": 1.39,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": true,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 10日振幅19.0%不在(10,15) / 真突破(C/H2-1=0.50%<0.5%)"
+          },
+          {
+            "code": "301529",
+            "name": "福赛科技",
+            "close": 191.09,
+            "chg1": 2.57,
+            "turnover": 7.46,
+            "atr14_pct": 8.7,
+            "amp10": 25.11,
+            "brk_pct": -8.97,
+            "amt_yi": 8.81,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅25.1%不在(10,15) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-8.97%<0.5%)"
+          },
+          {
+            "code": "002599",
+            "name": "盛通股份",
+            "close": 6.02,
+            "chg1": 2.03,
+            "turnover": 6.73,
+            "atr14_pct": 4.09,
+            "amp10": 26.6,
+            "brk_pct": 1.69,
+            "amt_yi": 1.67,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": true,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 10日振幅26.6%不在(10,15) / 量能(V5<V10且V>V5)"
+          },
+          {
+            "code": "002298",
+            "name": "中电鑫龙",
+            "close": 7.78,
+            "chg1": 2.5,
+            "turnover": 6.34,
+            "atr14_pct": 7.01,
+            "amp10": 12.39,
+            "brk_pct": 0.13,
+            "amt_yi": 3.27,
+            "ma_ok": false,
+            "inside_ok": false,
+            "amp_ok": true,
+            "vol_ok": false,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=0.13%<0.5%)"
+          }
+        ]
+      }
+    }
+  },
+  {
     "trade_date": "2026-12-18",
     "updated_at": "2026-12-18 16:33:19 CST",
     "csi800_snapshot": "20261217",
