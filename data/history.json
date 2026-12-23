@@ -1,8 +1,8 @@
 [
   {
     "trade_date": "2026-12-23",
-    "updated_at": "2026-12-23 16:18:23 CST",
-    "csi800_snapshot": "20261221",
+    "updated_at": "2026-12-23 16:39:07 CST",
+    "csi800_snapshot": "20261222",
     "coverage": {
       "stocks_evaluated": 195,
       "stocks_total": 196,
