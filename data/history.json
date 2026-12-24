@@ -1,8 +1,8 @@
 [
   {
     "trade_date": "2026-12-24",
-    "updated_at": "2026-12-24 16:19:09 CST",
-    "csi800_snapshot": "20261222",
+    "updated_at": "2026-12-24 16:41:48 CST",
+    "csi800_snapshot": "20261223",
     "coverage": {
       "stocks_evaluated": 195,
       "stocks_total": 196,
@@ -15,7 +15,7 @@
       ],
       "etfs_evaluated": 40,
       "etfs_total": 40,
-      "full_a_sample_size": 353
+      "full_a_sample_size": 400
     },
     "indices": [
       {
@@ -128,10 +128,10 @@
       "full_a_sample": {
         "latest": {
           "date": "2026-12-24",
-          "above": 94,
-          "total": 353,
-          "pct": 26.63,
-          "ma5": 28.02
+          "above": 101,
+          "total": 400,
+          "pct": 25.25,
+          "ma5": 26.78
         },
         "regime": {
           "code": "HOLD",
@@ -141,178 +141,178 @@
         "series": [
           {
             "date": "2026-11-20",
-            "above": 34,
-            "total": 354,
-            "pct": 9.6,
-            "ma5": 12.49
+            "above": 37,
+            "total": 401,
+            "pct": 9.23,
+            "ma5": 12.82
           },
           {
             "date": "2026-11-23",
-            "above": 39,
-            "total": 354,
-            "pct": 11.02,
-            "ma5": 11.36
+            "above": 43,
+            "total": 401,
+            "pct": 10.72,
+            "ma5": 11.42
           },
           {
             "date": "2026-11-24",
-            "above": 42,
-            "total": 354,
-            "pct": 11.86,
-            "ma5": 10.96
+            "above": 47,
+            "total": 401,
+            "pct": 11.72,
+            "ma5": 10.72
           },
           {
             "date": "2026-11-25",
-            "above": 32,
-            "total": 354,
-            "pct": 9.04,
-            "ma5": 10.4
-          },
-          {
-            "date": "2026-11-26",
-            "above": 33,
-            "total": 354,
-            "pct": 9.32,
+            "above": 36,
+            "total": 401,
+            "pct": 8.98,
             "ma5": 10.17
           },
           {
+            "date": "2026-11-26",
+            "above": 37,
+            "total": 401,
+            "pct": 9.23,
+            "ma5": 9.98
+          },
+          {
             "date": "2026-11-27",
-            "above": 53,
-            "total": 354,
-            "pct": 14.97,
-            "ma5": 11.24
+            "above": 58,
+            "total": 401,
+            "pct": 14.46,
+            "ma5": 11.02
           },
           {
             "date": "2026-11-30",
-            "above": 77,
-            "total": 354,
-            "pct": 21.75,
-            "ma5": 13.39
+            "above": 84,
+            "total": 401,
+            "pct": 20.95,
+            "ma5": 13.07
           },
           {
             "date": "2026-12-01",
-            "above": 64,
-            "total": 352,
-            "pct": 18.18,
-            "ma5": 14.65
+            "above": 70,
+            "total": 399,
+            "pct": 17.54,
+            "ma5": 14.23
           },
           {
             "date": "2026-12-02",
-            "above": 67,
-            "total": 353,
-            "pct": 18.98,
-            "ma5": 16.64
+            "above": 73,
+            "total": 400,
+            "pct": 18.25,
+            "ma5": 16.09
           },
           {
             "date": "2026-12-03",
-            "above": 68,
-            "total": 353,
-            "pct": 19.26,
-            "ma5": 18.63
+            "above": 76,
+            "total": 400,
+            "pct": 19.0,
+            "ma5": 18.04
           },
           {
             "date": "2026-12-04",
-            "above": 54,
-            "total": 352,
-            "pct": 15.34,
-            "ma5": 18.7
+            "above": 59,
+            "total": 399,
+            "pct": 14.79,
+            "ma5": 18.11
           },
           {
             "date": "2026-12-07",
-            "above": 51,
-            "total": 353,
-            "pct": 14.45,
-            "ma5": 17.24
+            "above": 56,
+            "total": 400,
+            "pct": 14.0,
+            "ma5": 16.72
           },
           {
             "date": "2026-12-08",
-            "above": 64,
-            "total": 353,
-            "pct": 18.13,
-            "ma5": 17.23
+            "above": 71,
+            "total": 400,
+            "pct": 17.75,
+            "ma5": 16.76
           },
           {
             "date": "2026-12-09",
-            "above": 59,
-            "total": 353,
-            "pct": 16.71,
-            "ma5": 16.78
+            "above": 64,
+            "total": 400,
+            "pct": 16.0,
+            "ma5": 16.31
           },
           {
             "date": "2026-12-10",
-            "above": 70,
-            "total": 353,
-            "pct": 19.83,
-            "ma5": 16.89
+            "above": 78,
+            "total": 400,
+            "pct": 19.5,
+            "ma5": 16.41
           },
           {
             "date": "2026-12-11",
-            "above": 80,
-            "total": 353,
-            "pct": 22.66,
-            "ma5": 18.36
+            "above": 88,
+            "total": 400,
+            "pct": 22.0,
+            "ma5": 17.85
           },
           {
             "date": "2026-12-14",
-            "above": 98,
-            "total": 353,
-            "pct": 27.76,
-            "ma5": 21.02
+            "above": 109,
+            "total": 400,
+            "pct": 27.25,
+            "ma5": 20.5
           },
           {
             "date": "2026-12-15",
-            "above": 95,
-            "total": 353,
-            "pct": 26.91,
-            "ma5": 22.78
+            "above": 106,
+            "total": 400,
+            "pct": 26.5,
+            "ma5": 22.25
           },
           {
             "date": "2026-12-16",
-            "above": 87,
-            "total": 353,
-            "pct": 24.65,
-            "ma5": 24.36
+            "above": 94,
+            "total": 400,
+            "pct": 23.5,
+            "ma5": 23.75
           },
           {
             "date": "2026-12-17",
-            "above": 87,
-            "total": 353,
-            "pct": 24.65,
-            "ma5": 25.33
+            "above": 93,
+            "total": 400,
+            "pct": 23.25,
+            "ma5": 24.5
           },
           {
             "date": "2026-12-18",
-            "above": 93,
-            "total": 353,
-            "pct": 26.35,
-            "ma5": 26.06
+            "above": 99,
+            "total": 400,
+            "pct": 24.75,
+            "ma5": 25.05
           },
           {
             "date": "2026-12-21",
-            "above": 114,
-            "total": 352,
-            "pct": 32.39,
-            "ma5": 26.99
+            "above": 127,
+            "total": 399,
+            "pct": 31.83,
+            "ma5": 25.97
           },
           {
             "date": "2026-12-22",
-            "above": 105,
-            "total": 352,
-            "pct": 29.83,
-            "ma5": 27.57
+            "above": 113,
+            "total": 399,
+            "pct": 28.32,
+            "ma5": 26.33
           },
           {
             "date": "2026-12-23",
-            "above": 88,
-            "total": 353,
-            "pct": 24.93,
-            "ma5": 27.63
+            "above": 95,
+            "total": 400,
+            "pct": 23.75,
+            "ma5": 26.38
           },
           {
             "date": "2026-12-24",
-            "above": 94,
-            "total": 353,
-            "pct": 26.63,
-            "ma5": 28.02
+            "above": 101,
+            "total": 400,
+            "pct": 25.25,
+            "ma5": 26.78
           }
         ],
         "note": "沪深全A跨板块等距抽样 C>MA60 占比5日均值（HPB v2.0 & V4_SA 主风控口径）"
@@ -1472,25 +1472,6 @@
             "reason": "均线多头(MA20>MA60向上) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-2.32%<0.5%)"
           },
           {
-            "code": "300766",
-            "name": "每日互动",
-            "close": 22.5,
-            "chg1": 2.83,
-            "turnover": 7.97,
-            "atr14_pct": 8.69,
-            "amp10": 37.03,
-            "brk_pct": -6.13,
-            "amt_yi": 6.33,
-            "ma_ok": true,
-            "inside_ok": false,
-            "amp_ok": false,
-            "vol_ok": false,
-            "brk_ok": false,
-            "xg": false,
-            "passed_cnt": 2,
-            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅37.0%不在(10,15) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-6.13%<0.5%)"
-          },
-          {
             "code": "301591",
             "name": "肯特股份",
             "close": 31.09,
@@ -1508,6 +1489,25 @@
             "xg": false,
             "passed_cnt": 2,
             "reason": "均线多头(MA20>MA60向上) / 前日内包(H1<H2且L1>L2) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-9.01%<0.5%)"
+          },
+          {
+            "code": "300766",
+            "name": "每日互动",
+            "close": 22.5,
+            "chg1": 2.83,
+            "turnover": 7.97,
+            "atr14_pct": 8.69,
+            "amp10": 37.03,
+            "brk_pct": -6.13,
+            "amt_yi": 6.33,
+            "ma_ok": true,
+            "inside_ok": false,
+            "amp_ok": false,
+            "vol_ok": false,
+            "brk_ok": false,
+            "xg": false,
+            "passed_cnt": 2,
+            "reason": "前日内包(H1<H2且L1>L2) / 10日振幅37.0%不在(10,15) / 量能(V5<V10且V>V5) / 真突破(C/H2-1=-6.13%<0.5%)"
           },
           {
             "code": "300139",
