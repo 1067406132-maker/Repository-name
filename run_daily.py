@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-A股五策略合一每日盘后自动选股引擎
+A股五策略合一每日盘后自动选股引擎 (AkShare 1.20+ 兼容加固版)
 策略覆盖：
 1. HPB v2.0 (中证800 ∩ 20cm 高赔率突破, 广度 Breadth60_MA5 35%/25% 迟滞带)
 2. LSR10-ACM-20cm v1.0 (深跌长下影 × 180日振幅切割动量 Q5, 上证 < MA60)
 3. NLR800 v1.0 (中证800 60日新低放量收阳反转, 上证 < MA60, 同申万一级行业限1只)
 4. 东方财富突破回踩 (进攻均衡版 K=1, 全天候纯个股闭环)
-5. V6T5 ETF 5分K纯日内突破 (池2B 34只ETF清单与盘后ATR%状态)
+5. V6T5 ETF 5分K纯日内突破 (池2B 34只ETF清单)
 """
 
 import os
@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 import pandas as pd
+import requests
 import akshare as ak
 
 warnings.filterwarnings("ignore")
@@ -32,10 +33,68 @@ V6T5_TIERS = {
 }
 
 
+def _normalize_index_df(df: pd.DataFrame) -> pd.DataFrame:
+    """兼容中英文列名，统一提取 date 与 close"""
+    if df is None or df.empty:
+        return pd.DataFrame()
+    col_map = {}
+    for c in df.columns:
+        cs = str(c).strip().lower()
+        if cs in ("date", "日期", "trade_date"):
+            col_map[c] = "date"
+        elif cs in ("close", "收盘", "收盘价"):
+            col_map[c] = "close"
+    df = df.rename(columns=col_map)
+    if "date" not in df.columns or "close" not in df.columns:
+        return pd.DataFrame()
+    df = df[["date", "close"]].copy()
+    df["date"] = df["date"].astype(str).str.slice(0, 10)
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
+    df = df.dropna(subset=["close"]).sort_values("date").reset_index(drop=True)
+    return df
+
+
+def _fetch_sh_via_tencent() -> pd.DataFrame:
+    """腾讯行情接口兜底获取上证指数日线"""
+    url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000001,day,,,100,qfq"
+    r = requests.get(url, timeout=15)
+    r.raise_for_status()
+    data = r.json()["data"]["sh000001"]
+    rows = data.get("day") or data.get("qfqday") or []
+    df = pd.DataFrame([row[:6] for row in rows], columns=["date", "open", "close", "high", "low", "volume"])
+    return _normalize_index_df(df)
+
+
 def get_sh_index_status() -> dict:
-    """获取上证指数最新收盘价及 MA60 状态"""
-    df = ak.stock_zh_index_daily_em(symbol="sh000001")
-    df = df.sort_values("date").tail(80).copy()
+    """获取上证指数最新收盘价及 MA60 状态（多接口自动兼容 AkShare 1.20+ 更名）"""
+    today = datetime.datetime.now().strftime("%Y%m%d")
+    start = (datetime.datetime.now() - datetime.timedelta(days=180)).strftime("%Y%m%d")
+
+    candidates = [
+        ("ak.index_zh_daily_em(sh000001)", lambda: ak.index_zh_daily_em(symbol="sh000001")),
+        ("ak.index_zh_daily_em(000001)", lambda: ak.index_zh_daily_em(symbol="000001")),
+        ("ak.index_zh_a_hist(000001)", lambda: ak.index_zh_a_hist(symbol="000001", period="daily", start_date=start, end_date=today)),
+        ("ak.stock_zh_index_daily(sh000001)", lambda: ak.stock_zh_index_daily(symbol="sh000001")),
+        ("ak.stock_zh_index_daily_em(sh000001)", lambda: ak.stock_zh_index_daily_em(symbol="sh000001")),
+        ("tencent_http(sh000001)", _fetch_sh_via_tencent),
+    ]
+
+    df = pd.DataFrame()
+    for label, fn in candidates:
+        try:
+            raw = fn()
+            norm = _normalize_index_df(raw)
+            if len(norm) >= 60:
+                df = norm
+                print(f"    上证指数数据源命中: {label} ({len(df)} 行)")
+                break
+        except Exception as e:
+            print(f"    [尝试跳过] {label}: {e}")
+
+    if len(df) < 60:
+        raise RuntimeError("所有上证指数日线接口均失败，无法计算 MA60")
+
+    df = df.tail(80).copy()
     df["ma60"] = df["close"].rolling(60).mean()
     last = df.iloc[-1]
     sh_close = float(last["close"])
@@ -48,59 +107,134 @@ def get_sh_index_status() -> dict:
     }
 
 
+def _extract_codes_from_df(df: pd.DataFrame) -> set:
+    if df is None or df.empty:
+        return set()
+    for col in ("成分券代码", "品种代码", "股票代码", "代码", "code"):
+        if col in df.columns:
+            return set(df[col].astype(str).str.extract(r"(\d{6})")[0].dropna().tolist())
+    # 兜底扫描包含6位代码的列
+    for col in df.columns:
+        extracted = df[col].astype(str).str.extract(r"^(\d{6})$")[0].dropna()
+        if len(extracted) >= 50:
+            return set(extracted.tolist())
+    return set()
+
+
 def get_csi800_codes() -> set:
-    """获取中证800成分股 (沪深300 ∪ 中证500)"""
+    """获取中证800成分股 (沪深300 ∪ 中证500)，带多接口兼容"""
     codes = set()
     for idx_code in ["000300", "000905"]:
-        try:
-            df = ak.index_stock_cons_csindex(symbol=idx_code)
-            col = "成分券代码" if "成分券代码" in df.columns else df.columns[4]
-            codes.update(df[col].astype(str).str.zfill(6).tolist())
-        except Exception as e:
-            print(f"[WARN] 获取指数 {idx_code} 成分股失败: {e}")
+        fetched = set()
+        for fn_name in ["index_stock_cons_csindex", "index_stock_cons_weight_csindex", "index_stock_cons"]:
+            if not hasattr(ak, fn_name):
+                continue
+            try:
+                df = getattr(ak, fn_name)(symbol=idx_code)
+                fetched = _extract_codes_from_df(df)
+                if len(fetched) >= 200:
+                    print(f"    中证成分股 {idx_code} 命中: ak.{fn_name} ({len(fetched)} 只)")
+                    break
+            except Exception as e:
+                print(f"    [尝试跳过] ak.{fn_name}({idx_code}): {e}")
+        codes.update(fetched)
     return codes
 
 
 def get_spot_universe() -> pd.DataFrame:
-    """获取全A股实时/盘后快照，剔除北交所与ST"""
-    df = ak.stock_zh_a_spot_em()
-    df["代码"] = df["代码"].astype(str).str.zfill(6)
-    # 剔除北交所(4/8/92)与ST/*ST/S
+    """获取全A股快照，剔除北交所与ST"""
+    df = None
+    for fn_name in ["stock_zh_a_spot_em", "stock_zh_a_spot"]:
+        if not hasattr(ak, fn_name):
+            continue
+        try:
+            raw = getattr(ak, fn_name)()
+            if raw is not None and not raw.empty:
+                df = raw.copy()
+                print(f"    全A快照命中: ak.{fn_name} ({len(df)} 行)")
+                break
+        except Exception as e:
+            print(f"    [尝试跳过] ak.{fn_name}: {e}")
+
+    if df is None or df.empty:
+        # 兜底只取代码名称表
+        df = ak.stock_info_a_code_name().rename(columns={"code": "代码", "name": "名称"})
+        df["成交额"] = 1e8
+
+    # 统一字段
+    if "代码" not in df.columns and "code" in df.columns:
+        df = df.rename(columns={"code": "代码"})
+    if "名称" not in df.columns and "name" in df.columns:
+        df = df.rename(columns={"name": "名称"})
+    if "成交额" not in df.columns:
+        df["成交额"] = 1e8
+
+    df["代码"] = df["代码"].astype(str).str.extract(r"(\d{6})")[0]
+    df = df.dropna(subset=["代码"]).copy()
+    df["成交额"] = pd.to_numeric(df["成交额"], errors="coerce").fillna(0)
+
     mask_valid = (
         ~df["代码"].str.startswith(("4", "8", "92"))
-        & ~df["名称"].str.contains("ST|退", case=False, na=False)
-        & ~df["名称"].str.startswith("S")
+        & ~df["名称"].astype(str).str.contains("ST|退", case=False, na=False)
+        & ~df["名称"].astype(str).str.startswith("S")
     )
     return df[mask_valid].copy()
 
 
+def _fetch_kline_tencent(code: str) -> pd.DataFrame:
+    """腾讯日线兜底"""
+    mkt = "sh" if code.startswith(("6", "9")) else "sz"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={mkt}{code},day,,,210,qfq"
+    r = requests.get(url, timeout=10)
+    r.raise_for_status()
+    node = r.json()["data"][f"{mkt}{code}"]
+    rows = node.get("qfqday") or node.get("day") or []
+    if len(rows) < 60:
+        return None
+    df = pd.DataFrame([row[:6] for row in rows], columns=["date", "open", "close", "high", "low", "volume"])
+    for col in ("open", "close", "high", "low", "volume"):
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    df["amount"] = df["close"] * df["volume"] * 100.0
+    df["pct_chg"] = (df["close"] / df["close"].shift(1) - 1.0) * 100.0
+    df["turnover"] = np.nan
+    return df.sort_values("date").reset_index(drop=True)
+
+
 def fetch_single_kline(code: str, start_date: str, end_date: str) -> tuple:
-    """拉取单只股票前复权日线"""
+    """拉取单只股票前复权日线（AkShare 优先 + 腾讯接口兜底）"""
+    for _ in range(2):
+        try:
+            df = ak.stock_zh_a_hist(
+                symbol=code,
+                period="daily",
+                start_date=start_date,
+                end_date=end_date,
+                adjust="qfq"
+            )
+            if df is not None and len(df) >= 60:
+                df = df.rename(columns={
+                    "日期": "date",
+                    "开盘": "open",
+                    "收盘": "close",
+                    "最高": "high",
+                    "最低": "low",
+                    "成交量": "volume",
+                    "成交额": "amount",
+                    "换手率": "turnover",
+                    "涨跌幅": "pct_chg",
+                })
+                df = df.sort_values("date").reset_index(drop=True)
+                return code, df
+        except Exception:
+            time.sleep(0.2)
+
     try:
-        df = ak.stock_zh_a_hist(
-            symbol=code,
-            period="daily",
-            start_date=start_date,
-            end_date=end_date,
-            adjust="qfq"
-        )
-        if df is None or len(df) < 60:
-            return code, None
-        df = df.rename(columns={
-            "日期": "date",
-            "开盘": "open",
-            "收盘": "close",
-            "最高": "high",
-            "最低": "low",
-            "成交量": "volume",
-            "成交额": "amount",
-            "换手率": "turnover",
-            "涨跌幅": "pct_chg",
-        })
-        df = df.sort_values("date").reset_index(drop=True)
-        return code, df
+        df = _fetch_kline_tencent(code)
+        if df is not None and len(df) >= 60:
+            return code, df
     except Exception:
-        return code, None
+        pass
+    return code, None
 
 
 def calc_breadth60_ma5(all_dfs: dict) -> float:
@@ -171,16 +305,13 @@ def screen_hpb_v2(all_dfs: dict, csi800: set, name_map: dict, breadth_ma5: float
         if prev_c <= 0:
             continue
 
-        # 排除尾盘涨停 (>=19.5%)
         if (last["close"] / prev_c - 1.0) >= 0.195:
             continue
 
-        # 20日新高收盘突破
         hhv20_prev = h.iloc[-21:-1].max()
         if last["close"] <= hhv20_prev:
             continue
 
-        # 3因子 Score >= 2
         hl_range = last["high"] - last["low"]
         clv = (last["close"] - last["low"]) / hl_range if hl_range > 0 else 0.0
         ma60 = c.tail(60).mean()
@@ -193,7 +324,6 @@ def screen_hpb_v2(all_dfs: dict, csi800: set, name_map: dict, breadth_ma5: float
         if score < 2:
             continue
 
-        # 双项排雷: BIAS60 <= 20% 且 VolRatio >= 1.5
         bias60 = (last["close"] / ma60 - 1.0) * 100.0
         vr = last["volume"] / v.iloc[-6:-1].mean() if v.iloc[-6:-1].mean() > 0 else 0.0
         if bias60 > 20.0 or vr < 1.5:
@@ -318,11 +448,9 @@ def screen_dc_k1(all_dfs: dict, name_map: dict) -> list:
         if not (ma20 > ma60 and ma60 > ma60_prev):
             continue
 
-        # 前一日缩量内包: H1 < H2 且 L1 > L2
         if not (h.iloc[-2] < h.iloc[-3] and l.iloc[-2] > l.iloc[-3]):
             continue
 
-        # 近10日振幅位于 (10%, 15%)
         c10_ago = c.iloc[-11]
         if c10_ago <= 0:
             continue
@@ -330,19 +458,18 @@ def screen_dc_k1(all_dfs: dict, name_map: dict) -> list:
         if not (10.0 < amp10 < 15.0):
             continue
 
-        # 量能: V5 < V10 且 V > V5
         v5 = v.tail(5).mean()
         v10 = v.tail(10).mean()
         if not (v5 < v10 and last["volume"] > v5):
             continue
 
-        # 当日收阳、涨幅 (2%, 3%)、换手率 (5%, 8%)
-        pct_chg = float(last["pct_chg"])
-        turnover = float(last["turnover"])
+        pct_chg = float(last["pct_chg"]) if pd.notna(last.get("pct_chg")) else ((last["close"] / c.iloc[-2] - 1.0) * 100.0)
+        turnover = float(last["turnover"]) if pd.notna(last.get("turnover")) else np.nan
+        if np.isnan(turnover):
+            continue
         if not (last["close"] > last["open"] and 2.0 < pct_chg < 3.0 and 5.0 < turnover < 8.0):
             continue
 
-        # 真突破: C > REF(H, 2) 且 (C/REF(H,2)-1) >= 0.5%
         h2 = h.iloc[-3]
         if h2 <= 0:
             continue
@@ -350,7 +477,6 @@ def screen_dc_k1(all_dfs: dict, name_map: dict) -> list:
         if not (last["close"] > h2 and break_pct >= 0.5):
             continue
 
-        # ATR14% 兜底排序
         tr = pd.concat([
             h - l,
             (h - c.shift(1)).abs(),
@@ -369,7 +495,6 @@ def screen_dc_k1(all_dfs: dict, name_map: dict) -> list:
             "selected": False
         })
 
-    # 按换手率降序，其次 ATR14% 升序
     results.sort(key=lambda x: (-x["turnover"], x["atr14_pct"]))
     if results:
         results[0]["selected"] = True
@@ -390,12 +515,11 @@ def main():
     spot_df = get_spot_universe()
     name_map = dict(zip(spot_df["代码"], spot_df["名称"]))
 
-    # 为控制 GitHub Actions 耗时，优先拉取成交额 >= 2000万的活跃股 + 中证800成分股
-    active_codes = set(spot_df[spot_df["成交额"].fillna(0) >= 2e7]["代码"].tolist()) | csi800
+    active_codes = set(spot_df[spot_df["成交额"] >= 2e7]["代码"].tolist()) | csi800
     print(f">>> [3/5] 并发拉取 {len(active_codes)} 只活跃股近 200 日前复权K线...")
 
     all_dfs = {}
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=10) as pool:
         futures = [pool.submit(fetch_single_kline, code, start_dt, end_dt) for code in active_codes]
         for fut in as_completed(futures):
             code, df = fut.result()
