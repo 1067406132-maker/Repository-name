@@ -1,16 +1,17 @@
-# A股五策略合一量化复盘与每日选股看板
+# A股每日复盘与多策略量化选股看板 (零 AkShare 稳定版)
 
-部署地址：`https://1067406132-maker.github.io`
+部署地址：`https://1067406132-maker.github.io/Repository-name/`
 
-## 目录结构
-- `index.html`：前端零依赖单文件看板，自动读取 `data/daily_signals.json`
-- `run_daily.py`：盘后自动选股引擎（HPB v2.0 / LSR10-ACM-20cm / NLR800 v1.0 / 东财突破回踩 K=1 / V6T5 池2B）
-- `data/daily_signals.json`：每日盘后生成的最新选股信号与大盘风控状态
-- `.github/workflows/daily_update.yml`：GitHub Actions 定时任务（北京时间 15:20 主触发 + 16:00 兜底触发，支持手动触发）
-- `requirements.txt`：Python 依赖清单
+## 数据源（沿用原仓库已跑通架构，零 AkShare 依赖）
+- **腾讯前复权日K** (`proxy.finance.qq.com`)：7大宽基指数、中证800全成分、20cm 狙击池、ETF 池、全A抽样广度/ACM
+- **中证官网官方成分表** (`000906cons.xls` + 本地缓存兜底)
+- **新浪全A行情快照** (`Market_Center.getHQNodeData` + 本地抽样缓存兜底)
 
-## 更新部署步骤
-1. 将压缩包内所有文件解压并覆盖上传到 `1067406132-maker.github.io` 仓库根目录。
-2. 确认仓库 **Settings → Actions → General → Workflow permissions** 已勾选 **Read and write permissions**。
-3. 确认仓库 **Settings → Pages** 已开启（Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)`）。
-4. 进入仓库 **Actions** 页面 → 选中 `Daily A-Share Quant Signal Update` → 点击 **Run workflow** 手动测试一次即可。
+## 包含策略（7大策略合一）
+1. **HPB v2.0 高赔率突破**（中证800 ∩ 20cm，Breadth60_MA5 35%/25% 迟滞带，K=3）
+2. **NLR800 v1.0 中证800新低反转**（中证800全池，上证 < MA60 开关，5日动量升序，K=3）
+3. **LSR10-ACM-20cm v1.0 债底狙击**（创业板/科创板 20cm + 全A ACM Q5，上证 < MA60，量比降序，K=3）
+4. **东财突破回踩 (进攻均衡版 K=1)**（沪深全A纯个股闭环，换手降序/ATR14%兜底）
+5. **V6T5 ETF 5分K纯日内突破**（池2B 34只ETF 三梯队 + ATR14% + 4步盘中 SOP）
+6. **V4_SA 均线多头突破**（中证800 ∩ 20cm，S/A评级 + ATR%升序）
+7. **ETF V6D2.3 龙头波段**（40只核心龙头ETF，ETF_B60 30%/40% 迟滞带）

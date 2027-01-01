@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Daily A-Share Market Review & Multi-Strategy Screener
-(HPB v2.0 / V4_SA / ETF V6D2.3 / Eastmoney Breakout Pullback K=1)
-+ Full-A Stratified Breadth60_MA5 Risk Control.
+(HPB v2.0 / NLR800 v1.0 / LSR10-ACM-20cm v1.0 / Eastmoney Breakout K=1 /
+ V4_SA / ETF V6D2.3 / V6T5 ETF 5-Min Pool 2B)
++ Full-A Stratified Breadth60_MA5 & SH vs MA60 Risk Control.
+
+Zero AkShare dependency — uses battle-tested Tencent QQ + CSIndex + Sina endpoints.
 """
 
 import io
@@ -77,14 +80,53 @@ LEADER_ETFS = [
     ("512710", "军工龙头ETF", "周期制造"),
 ]
 
+# V6T5 ETF 5分K纯日内突破 · 池2B 完整34只标的 (tier_rank: 1=双创20cm, 2=T0跨境, 3=主板10cm宽基)
+V6T5_POOL_2B = [
+    ("158050", "创业板算力ETF", 1, "双创20cm", False),
+    ("159363", "创业板人工智能ETF", 1, "双创20cm", False),
+    ("159781", "科创创业ETF", 1, "双创20cm", False),
+    ("159915", "创业板ETF", 1, "双创20cm", False),
+    ("159949", "创业板50ETF", 1, "双创20cm", False),
+    ("159967", "创业板成长ETF", 1, "双创20cm", False),
+    ("588000", "科创50ETF", 1, "双创20cm", False),
+    ("588170", "科创半导体ETF", 1, "双创20cm", False),
+    ("588200", "科创芯片ETF", 1, "双创20cm", False),
+    ("588220", "科创100ETF", 1, "双创20cm", False),
+    ("589680", "科创综指ETF", 1, "双创20cm", False),
+    ("159131", "港股通信息技术ETF", 2, "T0跨境", True),
+    ("159509", "纳指科技ETF", 2, "T0跨境", True),
+    ("159866", "日经ETF", 2, "T0跨境", True),
+    ("159920", "恒生ETF", 2, "T0跨境", True),
+    ("159941", "纳指ETF", 2, "T0跨境", True),
+    ("513030", "德国ETF", 2, "T0跨境", True),
+    ("513050", "中概互联网ETF", 2, "T0跨境", True),
+    ("513090", "香港证券ETF", 2, "T0跨境", True),
+    ("513120", "港股创新药ETF", 2, "T0跨境", True),
+    ("513180", "恒生科技ETF", 2, "T0跨境", True),
+    ("513310", "中韩半导体ETF", 2, "T0跨境", True),
+    ("513350", "标普油气ETF", 2, "T0跨境", True),
+    ("513400", "道琼斯ETF", 2, "T0跨境", True),
+    ("513650", "标普500ETF", 2, "T0跨境", True),
+    ("159595", "中证A50ETF", 3, "主板宽基", False),
+    ("510050", "上证50ETF", 3, "主板宽基", False),
+    ("510210", "上证指数ETF", 3, "主板宽基", False),
+    ("510300", "沪深300ETF", 3, "主板宽基", False),
+    ("510500", "中证500ETF", 3, "主板宽基", False),
+    ("512100", "中证1000ETF", 3, "主板宽基", False),
+    ("515800", "中证800ETF", 3, "主板宽基", False),
+    ("563300", "中证2000ETF", 3, "主板宽基", False),
+    ("563360", "A500ETF", 3, "主板宽基", False),
+]
+
 
 def safe_round(val, ndigits=2):
-    if val is None or (isinstance(val, float) and (np.isnan(val) or np.isinf(val))):
+    if val is None or (isinstance(val, (float, np.floating)) and (np.isnan(val) or np.isinf(val))):
         return None
     return round(float(val), ndigits)
 
 
-def fetch_csi800_20cm():
+def fetch_csi800_constituents():
+    """Fetch official CSI 800 (000906) constituents from CSIndex with local cache fallback."""
     url = "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/file/autofile/cons/000906cons.xls"
     raw_bytes = None
     try:
@@ -107,8 +149,10 @@ def fetch_csi800_20cm():
     snap_date = str(df[date_col].iloc[0]).strip()
     df["code6"] = df[code_col].astype(str).str.strip().str.zfill(6)
     df["name_clean"] = df[name_col].astype(str).str.strip()
+    all_pairs = list(zip(df["code6"], df["name_clean"]))
     df_20 = df[df["code6"].str.startswith(("300", "301", "688"))].copy()
-    return snap_date, list(zip(df_20["code6"], df_20["name_clean"]))
+    pairs_20 = list(zip(df_20["code6"], df_20["name_clean"]))
+    return snap_date, all_pairs, pairs_20
 
 
 def qq_symbol(code: str) -> str:
@@ -208,7 +252,43 @@ def fetch_indices():
     return latest_date, items
 
 
+def calc_acm_180(df: pd.DataFrame):
+    """Exact 180-day Amplitude-Cut Momentum (ACM):
+    Over past 180 trading days (valid >= 135), sort by daily amplitude (H-L)/prev_C,
+    return (cum_ret of lowest 30% amp days - cum_ret of highest 30% amp days) * 100.
+    """
+    if df is None or len(df) < 136:
+        return None
+    sub = df.tail(181)
+    c = sub["close"].to_numpy(dtype=float)
+    h = sub["high"].to_numpy(dtype=float)
+    l = sub["low"].to_numpy(dtype=float)
+    prev_c = c[:-1]
+    valid = (prev_c > 0) & (~np.isnan(prev_c)) & (~np.isnan(c[1:])) & (~np.isnan(h[1:])) & (~np.isnan(l[1:]))
+    if int(valid.sum()) < 135:
+        return None
+    amp = (h[1:][valid] - l[1:][valid]) / prev_c[valid]
+    ret = c[1:][valid] / prev_c[valid] - 1.0
+    m = len(amp)
+    n30 = max(1, int(m * 0.30))
+    order = np.argsort(amp)
+    low_cum = float(np.prod(1.0 + ret[order[:n30]]) - 1.0)
+    high_cum = float(np.prod(1.0 + ret[order[-n30:]]) - 1.0)
+    val = (low_cum - high_cum) * 100.0
+    if np.isnan(val) or np.isinf(val):
+        return None
+    return val
+
+
+def _ensure_amt(code6: str, o, h, l, c, v, amt):
+    if np.isnan(amt).all():
+        mult = 1.0 if code6.startswith("688") else 100.0
+        return ((o + h + l + c) / 4.0) * v * mult
+    return amt
+
+
 def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
+    """Evaluate HPB v2.0 + V4_SA on a CSI800 ∩ 20cm stock."""
     df = df[df["date"] <= target_date].reset_index(drop=True)
     n = len(df)
     if n < 65 or df["date"].iloc[-1] != target_date:
@@ -219,10 +299,7 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
     h = df["high"].to_numpy(dtype=float)
     l = df["low"].to_numpy(dtype=float)
     v = df["vol"].to_numpy(dtype=float)
-    amt = df["amt_rmb"].to_numpy(dtype=float)
-    if np.isnan(amt).all():
-        mult = 1.0 if code6.startswith("688") else 100.0
-        amt = ((o + h + l + c) / 4.0) * v * mult
+    amt = _ensure_amt(code6, o, h, l, c, v, df["amt_rmb"].to_numpy(dtype=float))
 
     s_c = pd.Series(c)
     s_h = pd.Series(h)
@@ -317,7 +394,6 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
     ch_ex_v4 = np.zeros(n, dtype=bool)
     sc11_arr = np.zeros(n, dtype=int)
     qs_arr = np.zeros(n, dtype=int)
-    dr_arr = np.full(n, np.nan)
     b5_arr = np.full(n, np.nan)
 
     for i in range(60, n):
@@ -347,7 +423,6 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
         sc11 = sq + sr + sb
 
         qs_arr[i] = qs
-        dr_arr[i] = dr_pct
         b5_arr[i] = b5_pct
         sc11_arr[i] = sc11
         b_v4_raw[i] = pool_ok and not_zt and tr_ok and bk_ok and (not ch_ex_v4[i]) and up_ok and full_b and vl_ok and (qs >= 1)
@@ -425,6 +500,156 @@ def eval_stock_both(code6: str, name: str, df: pd.DataFrame, target_date: str):
             "vr20": safe_round(v[last] / vma20[last], 2) if vma20[last] > 0 else None,
         },
         "gt60_tail": gt60_tail,
+    }
+
+
+def eval_nlr800_stock(code6: str, name: str, df: pd.DataFrame, target_date: str):
+    """Evaluate NLR800 v1.0 on a CSI 800 stock.
+    Rules: not ST, valid days >= 180, amt20 >= 50M,
+           C <= LLV(C, 60), C > O, VR = V / REF(MA(V,5), 1) in [1.5, 3.0].
+    """
+    df = df[df["date"] <= target_date].reset_index(drop=True)
+    n = len(df)
+    if n < 65 or df["date"].iloc[-1] != target_date:
+        return None
+    not_st = not (name.startswith("ST") or name.startswith("*ST") or name.startswith("S"))
+    if not not_st:
+        return None
+
+    o = df["open"].to_numpy(dtype=float)
+    c = df["close"].to_numpy(dtype=float)
+    h = df["high"].to_numpy(dtype=float)
+    l = df["low"].to_numpy(dtype=float)
+    v = df["vol"].to_numpy(dtype=float)
+    amt = _ensure_amt(code6, o, h, l, c, v, df["amt_rmb"].to_numpy(dtype=float))
+
+    i = n - 1
+    llv60 = float(np.min(c[max(0, i - 59): i + 1]))
+    new_low60 = bool(c[i] <= llv60 + 1e-8)
+    is_yang = bool(c[i] > o[i])
+
+    ref_vma5 = float(np.mean(v[i - 5: i])) if i >= 5 else np.nan
+    vr = float(v[i] / ref_vma5) if (not np.isnan(ref_vma5) and ref_vma5 > 0) else 0.0
+    amt20 = float(np.mean(amt[max(0, i - 19): i + 1])) if i >= 19 else np.nan
+    chg1 = (c[i] / c[i - 1] - 1.0) * 100.0 if c[i - 1] > 0 else np.nan
+    mom5 = (c[i] / c[i - 5] - 1.0) * 100.0 if (i >= 5 and c[i - 5] > 0) else np.nan
+
+    list180_ok = n >= 180
+    liq_ok = (not np.isnan(amt20)) and (amt20 >= 50_000_000.0)
+    vr_ok = 1.5 <= vr <= 3.0
+    xg = bool(new_low60 and is_yang and vr_ok and liq_ok and list180_ok)
+
+    reasons = []
+    if not list180_ok:
+        reasons.append(f"有效日{n}<180")
+    if not liq_ok:
+        reasons.append("20日均额<5000万")
+    if vr < 1.5:
+        reasons.append(f"量比{vr:.2f}x<1.5")
+    elif vr > 3.0:
+        reasons.append(f"量比{vr:.2f}x>3.0(防天量派发)")
+
+    return {
+        "code": code6,
+        "name": name,
+        "close": safe_round(c[i], 2),
+        "open": safe_round(o[i], 2),
+        "chg1": safe_round(chg1, 2),
+        "mom5": safe_round(mom5, 2),
+        "vr": safe_round(vr, 2),
+        "amt20_yi": safe_round(amt20 / 1e8, 2) if not np.isnan(amt20) else None,
+        "llv60": safe_round(llv60, 2),
+        "new_low60": new_low60,
+        "is_yang": is_yang,
+        "xg": xg,
+        "reason": " / ".join(reasons) if (new_low60 and is_yang and not xg) else "",
+    }
+
+
+def eval_lsr10_stock(code6: str, name: str, df: pd.DataFrame, target_date: str, acm_ref_arr: np.ndarray, acm_q5_cutoff):
+    """Evaluate LSR10-ACM-20cm v1.0 on a 20cm (300/301/688) stock."""
+    if not code6.startswith(("300", "301", "688")):
+        return None
+    not_st = not (name.startswith("ST") or name.startswith("*ST") or name.startswith("S"))
+    if not not_st:
+        return None
+
+    df = df[df["date"] <= target_date].reset_index(drop=True)
+    n = len(df)
+    if n < 25 or df["date"].iloc[-1] != target_date:
+        return None
+
+    o = df["open"].to_numpy(dtype=float)
+    c = df["close"].to_numpy(dtype=float)
+    h = df["high"].to_numpy(dtype=float)
+    l = df["low"].to_numpy(dtype=float)
+    v = df["vol"].to_numpy(dtype=float)
+    amt = _ensure_amt(code6, o, h, l, c, v, df["amt_rmb"].to_numpy(dtype=float))
+
+    i = n - 1
+    if c[i - 1] <= 0 or c[i - 5] <= 0:
+        return None
+
+    mom5 = (c[i] / c[i - 5] - 1.0) * 100.0
+    chg1 = (c[i] / c[i - 1] - 1.0) * 100.0
+    shadow_pct = (min(o[i], c[i]) - l[i]) / c[i - 1] * 100.0
+    vma5_incl = float(np.mean(v[i - 4: i + 1]))
+    vr_incl = float(v[i] / vma5_incl) if vma5_incl > 0 else 0.0
+    pos_ok = bool((h[i] > l[i]) and (c[i] >= (h[i] + l[i]) / 2.0 - 1e-12))
+
+    mom5_ok = bool(mom5 <= -10.0 + 1e-9)
+    shad_ok = bool(shadow_pct >= 3.0 - 1e-9)
+    vr_ok = bool(vr_incl >= 1.20 - 1e-9)
+    lsr10_raw = bool(mom5_ok and shad_ok and vr_ok and pos_ok)
+
+    near_miss = bool(shad_ok and pos_ok and (mom5 <= -8.0))
+    if not lsr10_raw and not near_miss:
+        return None
+
+    amt20 = float(np.mean(amt[max(0, i - 19): i + 1]))
+    liq_ok = bool((not np.isnan(amt20)) and (amt20 >= 50_000_000.0))
+    days_ok = bool(n >= 135)
+
+    acm_val = calc_acm_180(df)
+    acm_pct = None
+    acm_q5_ok = False
+    if acm_val is not None and len(acm_ref_arr) >= 50 and acm_q5_cutoff is not None:
+        acm_pct = float(np.mean(acm_ref_arr <= acm_val) * 100.0)
+        acm_q5_ok = bool(acm_val >= acm_q5_cutoff)
+
+    xg = bool(lsr10_raw and liq_ok and days_ok and acm_q5_ok)
+
+    reasons = []
+    if not mom5_ok:
+        reasons.append(f"5日跌幅{mom5:.1f}%>-10%")
+    if not vr_ok:
+        reasons.append(f"含当日量比{vr_incl:.2f}x<1.2")
+    if not days_ok:
+        reasons.append(f"有效日{n}<135")
+    if not liq_ok:
+        reasons.append("20日均额<5000万")
+    if not acm_q5_ok:
+        if acm_pct is not None:
+            reasons.append(f"ACM排位P{acm_pct:.0f}%<80%(未达Q5)")
+        else:
+            reasons.append("ACM有效日不足")
+
+    return {
+        "code": code6,
+        "name": name,
+        "close": safe_round(c[i], 2),
+        "chg1": safe_round(chg1, 2),
+        "mom5": safe_round(mom5, 2),
+        "shadow_pct": safe_round(shadow_pct, 2),
+        "vr_incl": safe_round(vr_incl, 2),
+        "amt20_yi": safe_round(amt20 / 1e8, 2) if not np.isnan(amt20) else None,
+        "acm_val": safe_round(acm_val, 2),
+        "acm_pct": safe_round(acm_pct, 1),
+        "max_open_buy": safe_round(c[i] * 1.03, 2),
+        "lsr10_raw": lsr10_raw,
+        "acm_q5_ok": acm_q5_ok,
+        "xg": xg,
+        "reason": " / ".join(reasons) if not xg else "",
     }
 
 
@@ -516,9 +741,49 @@ def eval_etf_v6d23(code6: str, name: str, category: str, df: pd.DataFrame, targe
     }
 
 
-def scan_full_a_breadth_sample(target_date: str):
+def eval_v6t5_pool_item(code6: str, name: str, tier_rank: int, tier_name: str, is_t0: bool, df: pd.DataFrame, target_date: str):
+    if df is None or len(df) < 20:
+        return {
+            "code": code6, "name": name, "tier_rank": tier_rank, "tier_name": tier_name,
+            "is_t0": is_t0, "close": None, "chg1": None, "atr14_pct": None, "amt20_yi": None,
+        }
+    df = df[df["date"] <= target_date].reset_index(drop=True)
+    if len(df) < 20:
+        return {
+            "code": code6, "name": name, "tier_rank": tier_rank, "tier_name": tier_name,
+            "is_t0": is_t0, "close": None, "chg1": None, "atr14_pct": None, "amt20_yi": None,
+        }
+    o = df["open"].to_numpy(dtype=float)
+    c = df["close"].to_numpy(dtype=float)
+    h = df["high"].to_numpy(dtype=float)
+    l = df["low"].to_numpy(dtype=float)
+    v = df["vol"].to_numpy(dtype=float)
+    amt = df["amt_rmb"].to_numpy(dtype=float)
+    if np.isnan(amt).all():
+        amt = ((o + h + l + c) / 4.0) * v * 100.0
+    ref_c1 = pd.Series(c).shift(1).to_numpy()
+    tr1 = np.maximum(np.maximum(h - l, np.abs(h - ref_c1)), np.abs(l - ref_c1))
+    atr14 = pd.Series(tr1).rolling(14).mean().to_numpy()
+    i = len(df) - 1
+    chg1 = (c[i] / c[i - 1] - 1.0) * 100.0 if c[i - 1] > 0 else np.nan
+    atr14_pct = (atr14[i] / c[i] * 100.0) if (not np.isnan(atr14[i]) and c[i] > 0) else np.nan
+    amt20 = float(np.mean(amt[max(0, i - 19): i + 1]))
+    return {
+        "code": code6,
+        "name": name,
+        "tier_rank": tier_rank,
+        "tier_name": tier_name,
+        "is_t0": is_t0,
+        "close": safe_round(c[i], 3),
+        "chg1": safe_round(chg1, 2),
+        "atr14_pct": safe_round(atr14_pct, 2),
+        "amt20_yi": safe_round(amt20 / 1e8, 2) if not np.isnan(amt20) else None,
+    }
+
+
+def scan_full_a_breadth_and_acm(target_date: str):
     """Stratified systematic full-A sample (~400+ stocks across SH Main/STAR & SZ Main/ChiNext)
-    with local cache fallback so Sina rate limits never wipe out full-A Breadth60_MA5.
+    with local cache fallback. Computes BOTH Full-A Breadth60_MA5 AND unbiased Full-A ACM Q5 cutoff.
     """
     sample_syms = []
     for page in [4, 10, 16, 22, 28, 34, 40, 46, 52]:
@@ -565,13 +830,15 @@ def scan_full_a_breadth_sample(target_date: str):
         sample_syms = json.loads(FULL_A_CACHE.read_text(encoding="utf-8"))
     else:
         print(f"[WARN] Full-A breadth sample too small ({len(sample_syms)}) and no cache exists", file=sys.stderr)
-        return []
+        return [], np.array([], dtype=float), None, {}
 
     records = []
+    acm_vals = []
+    extra_20cm_dfs = {}
     with ThreadPoolExecutor(max_workers=8) as ex:
-        futs = [ex.submit(fetch_kline_qq, sym, name, 90) for sym, name in sample_syms]
+        futs = [ex.submit(fetch_kline_qq, sym, name, 210) for sym, name in sample_syms]
         for fut in as_completed(futs):
-            _, _, df, err = fut.result()
+            sym, name, df, err = fut.result()
             if err or df is None:
                 continue
             df = df[df["date"] <= target_date].reset_index(drop=True)
@@ -586,15 +853,33 @@ def scan_full_a_breadth_sample(target_date: str):
             if tail:
                 records.append({"gt60_tail": tail})
 
+            acm_v = calc_acm_180(df)
+            if acm_v is not None:
+                acm_vals.append(acm_v)
+
+            code6 = sym[2:] if sym.startswith(("sh", "sz", "bj")) else sym.zfill(6)
+            if code6.startswith(("300", "301", "688")):
+                extra_20cm_dfs[code6] = (name, df)
+
     series = compute_breadth_series(records)
-    print(f"   Full-A Breadth60 sample: {len(records)}/{len(sample_syms)} stocks | latest={series[-1] if series else None}")
-    return series
+    acm_arr = np.array(acm_vals, dtype=float)
+    acm_q5_cutoff = float(np.percentile(acm_arr, 80)) if len(acm_arr) >= 50 else None
+    print(
+        f"   Full-A sample: {len(records)}/{len(sample_syms)} breadth | "
+        f"ACM valid={len(acm_arr)}, Q5 cutoff={safe_round(acm_q5_cutoff, 2)}%"
+    )
+    return series, acm_arr, acm_q5_cutoff, extra_20cm_dfs
 
 
-def fetch_em_breakout_prefilter():
-    candidates = []
+def fetch_sina_prefilters():
+    """Single-pass Sina turnover scan returning BOTH:
+    - em_candidates: Eastmoney Breakout K=1 prefilter (5<tr<8, 1.95<chg<3.05, c>o)
+    - lsr10_cands: Active 20cm (300/301/688) lower-shadow prefilter (shadow>=2.8%, upper half)
+    """
+    em_candidates = []
+    lsr10_cands = {}
     pages_scanned = 0
-    for page in range(1, 35):
+    for page in range(1, 28):
         url = (
             "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
             f"Market_Center.getHQNodeData?page={page}&num=100&sort=turnoverratio&asc=0&node=hs_a"
@@ -611,6 +896,8 @@ def fetch_em_breakout_prefilter():
                 break
             except Exception:
                 if attempt == 2:
+                    if pages_scanned > 0:
+                        return pages_scanned, em_candidates, list(lsr10_cands.values())
                     raise
                 time.sleep(0.5 * (attempt + 1))
 
@@ -632,20 +919,31 @@ def fetch_em_breakout_prefilter():
                 chg = float(x.get("changepercent") or 0)
                 c = float(x.get("trade") or 0)
                 o = float(x.get("open") or 0)
+                h = float(x.get("high") or 0)
+                l = float(x.get("low") or 0)
+                prev_c = float(x.get("settlement") or 0)
                 amt = float(x.get("amount") or 0)
             except Exception:
                 continue
+
             if 5.0 < tr < 8.0 and 1.95 < chg < 3.05 and c > o:
-                candidates.append({
+                em_candidates.append({
                     "code": code,
                     "name": name,
                     "turnover": tr,
                     "sina_chg": chg,
                     "amt_yi": amt / 1e8 if amt > 0 else None,
                 })
-        if min_tr <= 4.95:
+
+            if code.startswith(("300", "301", "688")) and prev_c > 0 and h > l and amt >= 20_000_000:
+                shad = (min(o, c) - l) / prev_c
+                if shad >= 0.028 and c >= (h + l) / 2.0 - 1e-6:
+                    lsr10_cands[code] = (code, name)
+
+        if min_tr <= 2.2:
             break
-    return pages_scanned, candidates
+        time.sleep(0.2)
+    return pages_scanned, em_candidates, list(lsr10_cands.values())
 
 
 def eval_em_breakout(cand: dict, df: pd.DataFrame, target_date: str):
@@ -729,59 +1027,6 @@ def eval_em_breakout(cand: dict, df: pd.DataFrame, target_date: str):
     }
 
 
-def scan_em_breakout(target_date: str):
-    try:
-        pages, cands = fetch_em_breakout_prefilter()
-    except Exception as e:
-        print(f"[WARN] Eastmoney Breakout prefilter failed: {e}", file=sys.stderr)
-        return {
-            "name": "东财突破回踩 (进攻均衡版 K=1)",
-            "pool": "沪深全A (剔除ST/北交所)",
-            "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
-            "status": f"初筛接口暂不可用: {e}",
-            "funnel": {"prefilter": 0, "ma_inside": 0, "qualified": 0},
-            "signals": [],
-            "filtered": [],
-        }
-
-    evaluated = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(fetch_kline_qq, c["code"], c["name"], 120): c for c in cands}
-        for fut in as_completed(futs):
-            cand = futs[fut]
-            _, _, df, err = fut.result()
-            if err or df is None:
-                continue
-            res = eval_em_breakout(cand, df, target_date)
-            if res is not None:
-                evaluated.append(res)
-
-    signals = sorted(
-        [r for r in evaluated if r["xg"]],
-        key=lambda x: (-(x["turnover"] or 0), (x["atr14_pct"] if x["atr14_pct"] is not None else 999)),
-    )
-    filtered = sorted(
-        [r for r in evaluated if not r["xg"]],
-        key=lambda x: (-x["passed_cnt"], -(x["turnover"] or 0)),
-    )
-    ma_inside = sum(1 for r in evaluated if r["ma_ok"] and r["inside_ok"])
-    print(f"   Eastmoney Breakout K=1: pages={pages} | prefilter={len(cands)} | evaluated={len(evaluated)} | qualified={len(signals)}")
-
-    return {
-        "name": "东财突破回踩 (进攻均衡版 K=1)",
-        "pool": "沪深全A (剔除ST/北交所)",
-        "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
-        "status": "ok",
-        "funnel": {
-            "prefilter": len(evaluated),
-            "ma_inside": ma_inside,
-            "qualified": len(signals),
-        },
-        "signals": signals,
-        "filtered": filtered[:15],
-    }
-
-
 def compute_breadth_series(records, key="gt60_tail"):
     counts = {}
     for r in records:
@@ -818,11 +1063,26 @@ def regime_label(ma5, open_th=35.0, clear_th=25.0):
     return {"code": "CLEAR", "label": "防御熔断", "action": "老仓次日开盘清仓，全仓停泊 511260 十年国债ETF"}
 
 
+def sh_bear_regime_label(sh_idx):
+    if not sh_idx or sh_idx.get("above_ma60") is None:
+        return {"code": "UNKNOWN", "label": "待核验", "action": "上证指数 MA60 数据不足", "sh_bear": False}
+    sh_bear = not bool(sh_idx["above_ma60"])
+    if sh_bear:
+        return {
+            "code": "OPEN",
+            "label": "弱势抄底开启",
+            "action": f"上证收盘 {sh_idx['close']} < MA60 ({sh_idx['ma60']})，NLR800 与 LSR10-ACM 允许开新仓（并发优先 LSR10）",
+            "sh_bear": True,
+        }
+    return {
+        "code": "CLEAR",
+        "label": "强市毒药区锁定",
+        "action": f"上证收盘 {sh_idx['close']} ≥ MA60 ({sh_idx['ma60']})，严禁开新仓（历史负期望毒药区）；老仓照常持有",
+        "sh_bear": False,
+    }
+
+
 def etf_regime_label(series):
-    """Exact V6D2.3 ETF_B60 hysteresis switch:
-    < 30% breaker ON (pause new entries, hold existing positions normally — NO forced clear);
-    >= 40% breaker OFF (allow new entries); 30%~40% keeps prior state.
-    """
     if not series:
         return {"code": "UNKNOWN", "label": "待核验", "action": "数据不足"}
     breaker_on = False
@@ -847,6 +1107,26 @@ def etf_regime_label(series):
     }
 
 
+def _load_existing_history(paths):
+    merged = {}
+    for p in paths:
+        if not p.exists():
+            continue
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+            items = obj if isinstance(obj, list) else ([obj] if isinstance(obj, dict) and obj.get("trade_date") else [])
+            for it in items:
+                td = it.get("trade_date")
+                if not td or not isinstance(it.get("strategies"), dict):
+                    continue
+                prev = merged.get(td)
+                if prev is None or str(it.get("updated_at", "")) >= str(prev.get("updated_at", "")):
+                    merged[td] = it
+        except Exception:
+            continue
+    return list(merged.values())
+
+
 def main():
     t0 = time.time()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -855,55 +1135,179 @@ def main():
     target_date, indices = fetch_indices()
     if not target_date:
         raise RuntimeError("Could not determine latest trading date from sh000001")
-    print(f"   Latest trading date: {target_date}")
+    sh_idx = next((x for x in indices if x.get("symbol") == "sh000001"), None)
+    sh_bear_regime = sh_bear_regime_label(sh_idx)
+    print(f"   Latest trading date: {target_date} | SH={sh_idx.get('close') if sh_idx else None} vs MA60={sh_idx.get('ma60') if sh_idx else None} (sh_bear={sh_bear_regime['sh_bear']})")
 
-    print("2. Fetching CSI 800 ∩ 20cm constituents...")
-    csi_snap, pairs = fetch_csi800_20cm()
-    print(f"   CSI 800 snapshot: {csi_snap} | 20cm count: {len(pairs)}")
+    print("2. Fetching CSI 800 official constituents (all 800 + 20cm subset)...")
+    csi_snap, pairs_all800, pairs_20 = fetch_csi800_constituents()
+    codes_20_set = {c for c, _ in pairs_20}
+    pairs_non20 = [(c, n) for c, n in pairs_all800 if c not in codes_20_set]
+    print(f"   CSI 800 snapshot: {csi_snap} | total={len(pairs_all800)} | 20cm={len(pairs_20)}")
 
-    print("3. Scanning CSI 800 ∩ 20cm (HPB v2.0 + V4_SA)...")
+    print("3. Scanning CSI 800 (HPB v2.0 + V4_SA on 20cm, NLR800 on all 800)...")
     stock_results = []
     skipped_stocks = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = [ex.submit(fetch_kline_qq, code, name, 360) for code, name in pairs]
+    nlr_evals = []
+    df_cache_20cm = {}
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(fetch_kline_qq, code, name, 360) for code, name in pairs_20]
         for fut in as_completed(futs):
             code, name, df, err = fut.result()
             if err or df is None:
                 skipped_stocks.append({"code": code, "name": name, "reason": err or "empty"})
                 continue
+            df_cache_20cm[code] = (name, df)
             res = eval_stock_both(code, name, df, target_date)
             if res is None:
                 last_dt = df["date"].iloc[-1] if len(df) else "none"
                 skipped_stocks.append({"code": code, "name": name, "reason": f"停牌/数据止于{last_dt}"})
             else:
                 stock_results.append(res)
-    print(f"   Evaluated stocks: {len(stock_results)}/{len(pairs)} (skipped {len(skipped_stocks)})")
+            nres = eval_nlr800_stock(code, name, df, target_date)
+            if nres is not None:
+                nlr_evals.append(nres)
 
-    print("4. Scanning Leader ETFs (V6D2.3)...")
-    etf_results = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = [ex.submit(fetch_kline_qq, code, name, 260) for code, name, _ in LEADER_ETFS]
-        cat_map = {code: cat for code, _, cat in LEADER_ETFS}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futs = [ex.submit(fetch_kline_qq, code, name, 220) for code, name in pairs_non20]
         for fut in as_completed(futs):
             code, name, df, err = fut.result()
             if err or df is None:
                 continue
-            res = eval_etf_v6d23(code, name, cat_map[code], df, target_date)
+            nres = eval_nlr800_stock(code, name, df, target_date)
+            if nres is not None:
+                nlr_evals.append(nres)
+
+    print(f"   Evaluated 20cm: {len(stock_results)}/{len(pairs_20)} | CSI 800 (NLR800): {len(nlr_evals)}/{len(pairs_all800)}")
+
+    print("4. Scanning Leader ETFs (V6D2.3) + V6T5 Pool 2B (34 ETFs)...")
+    etf_union = {}
+    for code, name, _ in LEADER_ETFS:
+        etf_union[code] = name
+    for code, name, _, _, _ in V6T5_POOL_2B:
+        etf_union.setdefault(code, name)
+
+    etf_df_map = {}
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(fetch_kline_qq, code, name, 260) for code, name in etf_union.items()]
+        for fut in as_completed(futs):
+            code, name, df, err = fut.result()
+            if not err and df is not None:
+                etf_df_map[code] = df
+
+    etf_results = []
+    for code, name, cat in LEADER_ETFS:
+        df = etf_df_map.get(code)
+        if df is not None:
+            res = eval_etf_v6d23(code, name, cat, df, target_date)
             if res is not None:
                 etf_results.append(res)
-    print(f"   Evaluated ETFs: {len(etf_results)}/{len(LEADER_ETFS)}")
 
-    print("5. Scanning Full-A Eastmoney Breakout Pullback K=1...")
-    em_breakout = scan_em_breakout(target_date)
+    v6t5_items = []
+    for code, name, tier_rank, tier_name, is_t0 in V6T5_POOL_2B:
+        v6t5_items.append(eval_v6t5_pool_item(code, name, tier_rank, tier_name, is_t0, etf_df_map.get(code), target_date))
+    v6t5_items.sort(key=lambda x: (x["tier_rank"], -(x["atr14_pct"] if x["atr14_pct"] is not None else -1)))
+    print(f"   Evaluated V6D2.3 ETFs: {len(etf_results)}/{len(LEADER_ETFS)} | V6T5 Pool 2B: {len(v6t5_items)}/34")
 
-    print("6. Computing Full-A Stratified Breadth60_MA5...")
-    full_a_breadth = scan_full_a_breadth_sample(target_date)
+    print("5. Computing Full-A Stratified Breadth60_MA5 & ACM Q5 Reference...")
+    full_a_breadth, acm_ref_arr, acm_q5_cutoff, extra_20cm_dfs = scan_full_a_breadth_and_acm(target_date)
+    for code, pair in extra_20cm_dfs.items():
+        df_cache_20cm.setdefault(code, pair)
+
+    print("6. Scanning Sina Full-A Prefilters (Eastmoney K=1 + LSR10 20cm)...")
+    em_status = "ok"
+    em_cands = []
+    lsr10_extra_cands = []
+    pages_scanned = 0
+    try:
+        pages_scanned, em_cands, lsr10_extra_cands = fetch_sina_prefilters()
+    except Exception as e:
+        em_status = f"初筛接口暂不可用: {e}"
+        print(f"[WARN] Sina prefilter failed: {e}", file=sys.stderr)
+
+    em_evaluated = []
+    if em_cands:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            futs = {}
+            for cand in em_cands:
+                if cand["code"] in df_cache_20cm:
+                    res = eval_em_breakout(cand, df_cache_20cm[cand["code"]][1], target_date)
+                    if res is not None:
+                        em_evaluated.append(res)
+                else:
+                    futs[ex.submit(fetch_kline_qq, cand["code"], cand["name"], 120)] = cand
+            for fut in as_completed(futs):
+                cand = futs[fut]
+                _, _, df, err = fut.result()
+                if not err and df is not None:
+                    res = eval_em_breakout(cand, df, target_date)
+                    if res is not None:
+                        em_evaluated.append(res)
+
+    em_signals = sorted(
+        [r for r in em_evaluated if r["xg"]],
+        key=lambda x: (-(x["turnover"] or 0), (x["atr14_pct"] if x["atr14_pct"] is not None else 999)),
+    )
+    em_filtered = sorted(
+        [r for r in em_evaluated if not r["xg"]],
+        key=lambda x: (-x["passed_cnt"], -(x["turnover"] or 0)),
+    )
+    em_breakout = {
+        "name": "东财突破回踩 (进攻均衡版 K=1)",
+        "pool": "沪深全A (剔除ST/北交所)",
+        "slots": "K=1 全仓 | 排序: 换手率降序(ATR14%升序兜底) | 出场: 盘中-9% / 收盘-5% / D+5",
+        "status": em_status,
+        "funnel": {
+            "prefilter": len(em_evaluated),
+            "ma_inside": sum(1 for r in em_evaluated if r["ma_ok"] and r["inside_ok"]),
+            "qualified": len(em_signals),
+        },
+        "signals": em_signals,
+        "filtered": em_filtered[:15],
+    }
+    print(f"   Eastmoney K=1: pages={pages_scanned} | prefilter={len(em_cands)} | qualified={len(em_signals)}")
+
+    to_fetch_lsr = [(c, n) for c, n in lsr10_extra_cands if c not in df_cache_20cm]
+    if to_fetch_lsr:
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            futs = [ex.submit(fetch_kline_qq, c, n, 210) for c, n in to_fetch_lsr]
+            for fut in as_completed(futs):
+                code, name, df, err = fut.result()
+                if not err and df is not None:
+                    df_cache_20cm[code] = (name, df)
+
+    lsr_evals = []
+    for code, (name, df) in df_cache_20cm.items():
+        lres = eval_lsr10_stock(code, name, df, target_date, acm_ref_arr, acm_q5_cutoff)
+        if lres is not None:
+            lsr_evals.append(lres)
+
+    lsr_signals = sorted(
+        [r for r in lsr_evals if r["xg"]],
+        key=lambda x: (x["vr_incl"] if x["vr_incl"] is not None else -1),
+        reverse=True,
+    )
+    lsr_filtered = sorted(
+        [r for r in lsr_evals if not r["xg"]],
+        key=lambda x: (0 if x["lsr10_raw"] else 1, -(x["acm_pct"] if x["acm_pct"] is not None else -1), -(x["vr_incl"] or 0)),
+    )
+    print(f"   LSR10-ACM-20cm: scanned_20cm={len(df_cache_20cm)} | lsr10_raw={sum(1 for r in lsr_evals if r['lsr10_raw'])} | qualified={len(lsr_signals)}")
+
+    nlr_signals = sorted(
+        [r for r in nlr_evals if r["xg"]],
+        key=lambda x: (x["mom5"] if x["mom5"] is not None else 999),
+    )
+    nlr_filtered = sorted(
+        [r for r in nlr_evals if r["new_low60"] and r["is_yang"] and not r["xg"]],
+        key=lambda x: (x["mom5"] if x["mom5"] is not None else 999),
+    )
+    print(f"   NLR800 v1.0: new_low60={sum(1 for r in nlr_evals if r['new_low60'])} | yang_low={sum(1 for r in nlr_evals if r['new_low60'] and r['is_yang'])} | qualified={len(nlr_signals)}")
 
     stock_breadth = compute_breadth_series(stock_results)
     etf_breadth = compute_breadth_series(etf_results)
     cur_full_a_b60 = full_a_breadth[-1]["ma5"] if full_a_breadth else None
     cur_stock_b60 = stock_breadth[-1]["ma5"] if stock_breadth else None
-    cur_etf_b60 = etf_breadth[-1]["ma5"] if etf_breadth else None
 
     hpb_signals = sorted(
         [r for r in stock_results if r["hpb"]["xg"]],
@@ -954,10 +1358,16 @@ def main():
         "csi800_snapshot": csi_snap,
         "coverage": {
             "stocks_evaluated": len(stock_results),
-            "stocks_total": len(pairs),
+            "stocks_total": len(pairs_20),
+            "csi800_evaluated": len(nlr_evals),
+            "csi800_total": len(pairs_all800),
+            "lsr10_20cm_scanned": len(df_cache_20cm),
+            "acm_sample_size": int(len(acm_ref_arr)),
             "skipped_stocks": skipped_stocks[:10],
             "etfs_evaluated": len(etf_results),
             "etfs_total": len(LEADER_ETFS),
+            "v6t5_evaluated": sum(1 for x in v6t5_items if x["close"] is not None),
+            "v6t5_total": len(V6T5_POOL_2B),
             "full_a_sample_size": full_a_breadth[-1]["total"] if full_a_breadth else 0,
         },
         "indices": indices,
@@ -967,6 +1377,12 @@ def main():
                 "regime": regime_label(cur_full_a_b60, 35.0, 25.0),
                 "series": full_a_breadth[-25:],
                 "note": "沪深全A跨板块等距抽样 C>MA60 占比5日均值（HPB v2.0 & V4_SA 主风控口径）",
+            },
+            "sh_ma60": {
+                "sh_close": sh_idx.get("close") if sh_idx else None,
+                "sh_ma60": sh_idx.get("ma60") if sh_idx else None,
+                "sh_bear": sh_bear_regime["sh_bear"],
+                "regime": sh_bear_regime,
             },
             "pool_20cm": {
                 "latest": stock_breadth[-1] if stock_breadth else None,
@@ -984,7 +1400,7 @@ def main():
             "hpb2": {
                 "name": "HPB v2.0 高赔率突破",
                 "pool": "中证800 ∩ 20cm (官方成分自动更新)",
-                "slots": "K=3 等权 (33.3%/槽) | 排序: RS20降序 | 卖出: 收盘<MA20",
+                "slots": "K=3 等权 (33.3%/槽) | 排序: RS20降序 | 卖出: 收盘<MA20 | 与NLR800 50/50双核互补",
                 "funnel": {
                     "raw_brk": sum(1 for r in stock_results if r["hpb"]["raw_brk"]),
                     "wave_first": sum(1 for r in stock_results if r["hpb"]["wave_first"]),
@@ -995,6 +1411,34 @@ def main():
                 "filtered": [strip_tail(r) for r in hpb_filtered],
                 "exits": [strip_tail(r) for r in hpb_exits[:15]],
             },
+            "nlr800": {
+                "name": "NLR800 v1.0 中证800新低反转",
+                "pool": f"官方中证800全池 ({len(nlr_evals)}/{len(pairs_all800)}只)",
+                "slots": "K=3 等权 | 开关: 上证<MA60 | 排序: 5日动量升序(同申万一级行业限1只) | 出场: -8%硬止损 / 满15日卖",
+                "switch_open": sh_bear_regime["sh_bear"],
+                "funnel": {
+                    "new_low60": sum(1 for r in nlr_evals if r["new_low60"]),
+                    "yang_low": sum(1 for r in nlr_evals if r["new_low60"] and r["is_yang"]),
+                    "qualified": len(nlr_signals),
+                },
+                "signals": nlr_signals,
+                "filtered": nlr_filtered[:15],
+            },
+            "lsr10_acm": {
+                "name": "LSR10-ACM-20cm v1.0 债底狙击",
+                "pool": f"创业板/科创板20cm (已扫{len(df_cache_20cm)}只 · 全A ACM基准{len(acm_ref_arr)}只)",
+                "slots": "K=3 等权 | 开关: 上证<MA60 | 排序: 含当日量比降序(不限行业) | 次日高开>3%跳过 | -10%硬止损 / 满10日卖",
+                "switch_open": sh_bear_regime["sh_bear"],
+                "acm_q5_cutoff": safe_round(acm_q5_cutoff, 2),
+                "funnel": {
+                    "lsr10_raw": sum(1 for r in lsr_evals if r["lsr10_raw"]),
+                    "acm_q5_ok": sum(1 for r in lsr_evals if r["lsr10_raw"] and r["acm_q5_ok"]),
+                    "qualified": len(lsr_signals),
+                },
+                "signals": lsr_signals,
+                "filtered": lsr_filtered[:15],
+            },
+            "em_breakout": em_breakout,
             "v4_sa": {
                 "name": "V4_SA 均线多头突破",
                 "pool": "中证800 ∩ 20cm (官方成分自动更新)",
@@ -1020,29 +1464,34 @@ def main():
                 "filtered": [strip_tail(r) for r in etf_filtered],
                 "top_rs": [strip_tail(r) for r in etf_top_rs],
             },
-            "em_breakout": em_breakout,
+            "v6t5_etf": {
+                "name": "V6T5 ETF 5分K纯日内突破",
+                "pool": "池2B 34只高弹性权益ETF (11双创20cm / 14 T0跨境 / 9主板宽基)",
+                "slots": "K=3 (33.3%/槽) | 10:05-14:00 5分K收盘突破60棒新高且RET1≥0.6% | 出场: -1.5%收盘/12棒时间止损/15:00强平",
+                "items": v6t5_items,
+            },
         },
     }
 
     latest_path = DATA_DIR / "latest.json"
-    latest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-
     history_path = DATA_DIR / "history.json"
-    history = []
-    if history_path.exists():
-        try:
-            history = json.loads(history_path.read_text(encoding="utf-8"))
-        except Exception:
-            history = []
+    signals_mirror_path = DATA_DIR / "daily_signals.json"
+
+    history = _load_existing_history([history_path, signals_mirror_path])
     history = [h for h in history if h.get("trade_date") != target_date]
     history.insert(0, payload)
     history = sorted(history, key=lambda x: x.get("trade_date", ""), reverse=True)[:30]
+
+    latest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     history_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Mirror full history to daily_signals.json so existing workflow commits work seamlessly
+    signals_mirror_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
 
     elapsed = time.time() - t0
     print(
-        f"Done in {elapsed:.1f}s! Date={target_date} | FullA_B60={cur_full_a_b60}% "
-        f"| Pool20_B60={cur_stock_b60}% | HPB2={len(hpb_signals)} | V4_SA={len(v4_signals)} | ETF={len(etf_signals)} | EM_K1={len(em_breakout['signals'])}"
+        f"Done in {elapsed:.1f}s! Date={target_date} | FullA_B60={cur_full_a_b60}% | SH_Bear={sh_bear_regime['sh_bear']} "
+        f"| HPB2={len(hpb_signals)} | NLR800={len(nlr_signals)} | LSR10={len(lsr_signals)} "
+        f"| EM_K1={len(em_signals)} | V4_SA={len(v4_signals)} | ETF={len(etf_signals)}"
     )
 
 
