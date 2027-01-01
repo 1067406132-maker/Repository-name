@@ -1,0 +1,204 @@
+{
+  "meta": {
+    "trade_date": "2026-12-09",
+    "updated_at": "2026-12-09 15:20:00",
+    "data_source": "demo_verification_2026"
+  },
+  "market": {
+    "sh_close": 3185.42,
+    "sh_ma60": 3240.18,
+    "sh_bear": true,
+    "breadth60_ma5": 18.3,
+    "hpb_state": "CLEAR",
+    "hpb_label": "空仓防御态 (<25%)"
+  },
+  "strategies": {
+    "hpb": {
+      "enabled": false,
+      "reason": "Breadth60_MA5 (18.3%) < 35%，暂停新开仓，老仓清仓停泊 511260",
+      "signals": [
+        {
+          "code": "300308",
+          "name": "中际旭创",
+          "close": 142.8,
+          "rs20": 24.6,
+          "score": 3,
+          "bias60": 14.2,
+          "vr": 1.85,
+          "note": "仅作信号演示，当前广度锁定"
+        }
+      ]
+    },
+    "lsr10": {
+      "enabled": true,
+      "reason": "上证 < MA60 开启弱势抄底",
+      "signals": [
+        {
+          "code": "300652",
+          "name": "雷迪克",
+          "close": 24.6,
+          "mom5_pct": -12.4,
+          "shadow_pct": 4.2,
+          "vr_incl": 2.35,
+          "max_open_buy": 25.34,
+          "selected": true
+        },
+        {
+          "code": "688592",
+          "name": "司南导航",
+          "close": 21.15,
+          "mom5_pct": -11.2,
+          "shadow_pct": 3.8,
+          "vr_incl": 1.92,
+          "max_open_buy": 21.78,
+          "selected": true
+        },
+        {
+          "code": "300005",
+          "name": "探路者",
+          "close": 9.95,
+          "mom5_pct": -10.8,
+          "shadow_pct": 3.4,
+          "vr_incl": 1.64,
+          "max_open_buy": 10.25,
+          "selected": true
+        }
+      ]
+    },
+    "nlr800": {
+      "enabled": true,
+      "reason": "上证 < MA60 开启弱势抄底",
+      "signals": [
+        {
+          "code": "002487",
+          "name": "大金重工",
+          "industry": "电力设备",
+          "close": 34.8,
+          "mom5_pct": -11.8,
+          "vr": 2.15,
+          "selected": true,
+          "skip_reason": ""
+        },
+        {
+          "code": "002739",
+          "name": "万达电影",
+          "industry": "传媒",
+          "close": 9.52,
+          "mom5_pct": -9.4,
+          "vr": 1.88,
+          "selected": true,
+          "skip_reason": ""
+        },
+        {
+          "code": "002625",
+          "name": "光启技术",
+          "industry": "国防军工",
+          "close": 18.7,
+          "mom5_pct": -8.1,
+          "vr": 1.72,
+          "selected": true,
+          "skip_reason": ""
+        }
+      ]
+    },
+    "dc_k1": {
+      "enabled": true,
+      "reason": "全天候纯个股闭环 (K=1)",
+      "signals": [
+        {
+          "code": "002412",
+          "name": "汉森制药",
+          "close": 7.48,
+          "pct_chg": 2.61,
+          "turnover": 7.42,
+          "atr14_pct": 3.85,
+          "break_pct": 1.22,
+          "selected": true
+        },
+        {
+          "code": "002279",
+          "name": "久其软件",
+          "close": 6.92,
+          "pct_chg": 2.38,
+          "turnover": 6.15,
+          "atr14_pct": 4.1,
+          "break_pct": 0.78,
+          "selected": false
+        }
+      ]
+    },
+    "v6t5": {
+      "enabled": true,
+      "reason": "盘中 5分K 纯日内策略 (10:05-14:00 盯盘)",
+      "pool_count": 34,
+      "tiers": {
+        "tier1_20cm": [
+          "158050",
+          "159363",
+          "159781",
+          "159915",
+          "159949",
+          "159967",
+          "588000",
+          "588170",
+          "588200",
+          "588220",
+          "589680"
+        ],
+        "tier2_t0": [
+          "159131",
+          "159509",
+          "159866",
+          "159920",
+          "159941",
+          "513030",
+          "513050",
+          "513090",
+          "513120",
+          "513180",
+          "513310",
+          "513350",
+          "513400",
+          "513650"
+        ],
+        "tier3_10cm": [
+          "159595",
+          "510050",
+          "510210",
+          "510300",
+          "510500",
+          "512100",
+          "515800",
+          "563300",
+          "563360"
+        ]
+      },
+      "signals": [
+        {
+          "code": "588000",
+          "name": "科创50ETF",
+          "tier": "第一梯队·双创20cm",
+          "t0": false,
+          "close": 1.468,
+          "atr14_pct": 0.62
+        },
+        {
+          "code": "513310",
+          "name": "中韩半导体ETF",
+          "tier": "第二梯队·T0跨境",
+          "t0": true,
+          "close": 3.765,
+          "atr14_pct": 0.58
+        },
+        {
+          "code": "159915",
+          "name": "创业板ETF",
+          "tier": "第一梯队·双创20cm",
+          "t0": false,
+          "close": 2.485,
+          "atr14_pct": 0.54
+        }
+      ]
+    }
+  }
+}
